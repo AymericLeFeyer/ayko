@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#18232C"/><circle cx="16" cy="16" r="6" fill="#E2A03F"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#05080d"/>
+  <!-- la voix de la maison : un micro et ses ondes -->
+  <rect x="26" y="12" width="12" height="24" rx="6" fill="none" stroke="#5fd4ff" stroke-width="3"/>
+  <path d="M19 30a13 13 0 0 0 26 0M32 43v8M25 51h14" fill="none" stroke="#e8f6ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12 24v8M52 24v8" stroke="#5fd4ff" stroke-width="3" stroke-linecap="round"/>
+</svg>
