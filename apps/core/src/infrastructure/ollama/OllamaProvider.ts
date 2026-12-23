@@ -231,6 +231,7 @@ export class OllamaProvider implements LlmProvider {
             }
           : {}),
         ...(params?.keepAlive != null ? { keep_alive: toKeepAlive(params.keepAlive) } : {}),
+        ...(params?.think != null ? { think: params.think } : {}),
         options,
       }),
     });

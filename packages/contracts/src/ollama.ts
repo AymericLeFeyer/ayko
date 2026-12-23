@@ -101,6 +101,8 @@ export const modelParams = z.object({
   topP: z.number().min(0).max(1).nullable().default(null),
   maxTokens: z.number().int().min(1).nullable().default(null),
   systemPrompt: z.string().nullable().default(null),
+  /** Ollama `think`: false skips the reasoning phase of models like Qwen3; null lets the model decide. */
+  think: z.boolean().nullable().default(null),
 });
 export type ModelParams = z.infer<typeof modelParams>;
 

@@ -544,6 +544,23 @@ function Roles() {
                     value={role.params.maxTokens}
                     onChange={(maxTokens) => patchParams(index, { maxTokens })}
                   />
+                  <Field
+                    label="Réflexion"
+                    hint="Coupée : bien plus rapide sur Qwen3 pour un ordre simple"
+                  >
+                    <Select
+                      value={role.params.think == null ? 'auto' : role.params.think ? 'on' : 'off'}
+                      onValueChange={(value) =>
+                        patchParams(index, { think: value === 'auto' ? null : value === 'on' })
+                      }
+                      aria-label={`Réflexion ${ROLE_LABELS[role.role].title}`}
+                      className="w-full"
+                    >
+                      <option value="auto">Selon le modèle</option>
+                      <option value="off">Coupée</option>
+                      <option value="on">Activée</option>
+                    </Select>
+                  </Field>
                   <Field label="keep_alive" hint="Ex. : 30m, ou -1 pour le garder en mémoire">
                     <Input
                       placeholder="5m"

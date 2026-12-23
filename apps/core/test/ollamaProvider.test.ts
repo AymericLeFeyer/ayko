@@ -67,6 +67,21 @@ describe('OllamaProvider timeouts', () => {
     expect(lastBody.keep_alive).toBe(expected);
   });
 
+  it.each([
+    [false, false],
+    [true, true],
+    [null, undefined],
+  ])('sends think %s only when the role sets it', async (think, expected) => {
+    const provider = new OllamaProvider({
+      url,
+      headers: {},
+      connectTimeoutMs: CONNECT_TIMEOUT_MS,
+    });
+    const chat = provider.chat({ model: 'slow', messages: [], params: { think } });
+    for await (const _chunk of chat);
+    expect(lastBody.think).toBe(expected);
+  });
+
   it('still fails fast on a server that cannot be reached', async () => {
     const provider = new OllamaProvider({
       url: 'http://127.0.0.1:9',
