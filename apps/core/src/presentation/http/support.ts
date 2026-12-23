@@ -34,7 +34,7 @@ export function setSessionCookie(
   });
 }
 
-/** Resolves the admin from the session cookie, or from a bearer API key. */
+/** Resolves the admin from the session cookie, a bearer API key, or anyone when `AYKO_AUTH=off`. */
 export async function authenticate(container: Container, request: FastifyRequest) {
   const cookie = request.cookies[SESSION_COOKIE];
   if (cookie) {
@@ -45,6 +45,7 @@ export async function authenticate(container: Container, request: FastifyRequest
   if (header?.startsWith('Bearer ') && (await container.auth.verifyApiKey(header.slice(7)))) {
     return { id: null, name: 'api-key' };
   }
+  if (container.env.authDisabled) return { id: null, name: 'local' };
   return null;
 }
 

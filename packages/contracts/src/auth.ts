@@ -7,7 +7,11 @@ export const credentials = z.object({
 });
 export type Credentials = z.infer<typeof credentials>;
 
-export const setupStatus = z.object({ needsSetup: z.boolean(), mock: z.boolean() });
+export const setupStatus = z.object({
+  needsSetup: z.boolean(),
+  mock: z.boolean(),
+  authDisabled: z.boolean().default(false),
+});
 export type SetupStatus = z.infer<typeof setupStatus>;
 
 export const user = z.object({ id: uuid, username: z.string(), createdAt: isoDate });

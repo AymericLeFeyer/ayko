@@ -93,7 +93,15 @@ function toneFor(metrics: Metrics | undefined, kind: Kind): Tone {
   return components.some((item) => item.status === 'degraded') ? 'warn' : 'good';
 }
 
-export function AppShell({ user, mock }: { user: string; mock: boolean }) {
+export function AppShell({
+  user,
+  mock,
+  authDisabled,
+}: {
+  user: string;
+  mock: boolean;
+  authDisabled: boolean;
+}) {
   const connected = useAdminSocket();
   const client = useQueryClient();
   const metrics = useQuery({
@@ -107,7 +115,7 @@ export function AppShell({ user, mock }: { user: string; mock: boolean }) {
     await client.invalidateQueries({ queryKey: ['auth'] });
   };
 
-  const logoutButton = (
+  const logoutButton = authDisabled ? null : (
     <button
       type="button"
       aria-label="Se déconnecter"

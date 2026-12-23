@@ -11,6 +11,8 @@ services:
       TZ: ${TZ:-Europe/Paris}
       AYKO_MASTER_KEY: ${AYKO_MASTER_KEY:?AYKO_MASTER_KEY is required}
       AYKO_PUBLIC_URL: ${AYKO_PUBLIC_URL:-https://ayko.lefeyer.fr}
+      # off = back-office sans connexion (réseau local ; mettre l'authentification Pangolin devant ayko.lefeyer.fr)
+      AYKO_AUTH: ${AYKO_AUTH:-off}
       AYKO_CORS_ORIGINS: ${AYKO_CORS_ORIGINS:-}
       AYKO_LOG_LEVEL: ${AYKO_LOG_LEVEL:-info}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

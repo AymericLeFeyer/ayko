@@ -12,6 +12,7 @@ export function publicAuthRoutes(app: FastifyInstance, container: Container) {
   app.get('/setup/status', async () => ({
     needsSetup: await auth.needsSetup(),
     mock: container.env.mock,
+    authDisabled: container.env.authDisabled,
   }));
 
   app.post('/auth/setup', STRICT_LIMIT, async (request, reply) => {

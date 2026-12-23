@@ -48,7 +48,15 @@ export function App() {
 
   return (
     <Routes>
-      <Route element={<AppShell user={me.data.name} mock={status.data.mock} />}>
+      <Route
+        element={
+          <AppShell
+            user={me.data.name}
+            mock={status.data.mock}
+            authDisabled={status.data.authDisabled}
+          />
+        }
+      >
         <Route index element={<DashboardPage />} />
         <Route path="ollama" element={<OllamaPage />} />
         <Route path="mcp" element={<McpPage />} />

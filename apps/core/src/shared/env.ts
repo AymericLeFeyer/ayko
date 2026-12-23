@@ -7,6 +7,7 @@ const schema = z.object({
   AYKO_PUBLIC_URL: z.string().default('http://localhost:3100'),
   AYKO_DATA_DIR: z.string().default('./data'),
   AYKO_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  AYKO_AUTH: z.enum(['on', 'off']).default('on'),
   AYKO_MOCK: z
     .string()
     .default('false')
@@ -25,6 +26,8 @@ export interface Env {
   dataDir: string;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
   mock: boolean;
+  /** `AYKO_AUTH=off`: the backoffice opens without login (trusted LAN, or a proxy that authenticates). */
+  authDisabled: boolean;
   masterKey: Buffer;
   corsOrigins: string[];
   backofficeDir: string | null;
@@ -49,6 +52,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     dataDir: parsed.AYKO_DATA_DIR,
     logLevel: parsed.AYKO_LOG_LEVEL,
     mock: parsed.AYKO_MOCK,
+    authDisabled: parsed.AYKO_AUTH === 'off',
     // Any passphrase is accepted: the digest always yields a 256-bit AES key.
     masterKey: createHash('sha256').update(rawKey).digest(),
     corsOrigins: origins,
