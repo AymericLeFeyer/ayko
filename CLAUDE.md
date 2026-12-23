@@ -137,8 +137,11 @@ JSON de « Télécharger les 10 derniers ». Comparer `prompt`, `toolCalls` et `
 
 ## Contexte du modèle (`llmLoop`)
 
-Prompt système : persona, contexte, liste d'appareils (`HomeContextService`, outil `contextSource`),
-souvenirs (`MemoryService.recall`), consigne d'action. Page backoffice : `/souvenirs` (`MemoryPage`).
+Prompt système, identique d'une requête à l'autre pour le cache d'Ollama : persona, consigne d'action. Ce qui
+change (date et heure, pièce, appareils et états via `HomeContextService` / `contextSource`, souvenirs
+`MemoryService.recall`) précède la demande dans le dernier message (`withLiveContext`, « …\n\nDemande : X »),
+jamais dans l'historique. Une persona avec `{{date}}` ou `{{time}}` casse ce cache : la persona par défaut ne les a plus.
+Outils Home Assistant (`Hass`) : `modelSchema` masque `floor` et `device_class`, que les modèles inventent. Page backoffice : `/souvenirs` (`MemoryPage`).
 Commandes `parseMemoryCommand` (« souviens-toi que », « oublie que ») traitées sans le modèle.
 
 Routage : `routingPrompt` liste les serveurs connectés et leurs outils (8 par serveur) ; sans outil

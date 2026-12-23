@@ -285,8 +285,11 @@ export class FakeOllama {
       closed = true;
     });
 
-    const last = body.messages[body.messages.length - 1];
-    const lastUser = [...body.messages].reverse().find((message) => message.role === 'user');
+    // Core puts the live context before the request ("…\n\nDemande : allume") : read the request.
+    const askOf = (message: WireMessage | undefined) =>
+      message && { ...message, content: message.content.replace(/^[\s\S]*\n\nDemande : /, '') };
+    const last = askOf(body.messages[body.messages.length - 1]);
+    const lastUser = askOf([...body.messages].reverse().find((message) => message.role === 'user'));
     const started = performance.now();
     const scripted = this.scriptedFalseSuccess(body.messages, last);
     if (scripted?.call) {

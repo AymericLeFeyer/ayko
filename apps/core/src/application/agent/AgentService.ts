@@ -64,6 +64,11 @@ const ACTION_CLAUSE =
   "Pour agir, tu dois appeler l'outil correspondant. Lire une information ne change rien. " +
   "N'annonce jamais qu'une action est faite sans le résultat de son outil. " +
   "Chaque chiffre, titre ou date que tu donnes vient d'un résultat d'outil : sinon, dis que tu ne sais pas.";
+/** The current request, preceded by what is true right now. Only this turn carries it. */
+export function withLiveContext(live: (string | null)[], text: string) {
+  const context = live.filter(Boolean).join('\n\n');
+  return context ? `${context}\n\nDemande : ${text}` : text;
+}
 const ANSWER_CUT = '\n\n(Réponse coupée : le contexte du modèle est plein.)';
 const ACTION_REMINDER =
   "[Rappel] Tu n'as appelé aucun outil d'action, donc rien n'a été fait. Appelle maintenant " +
@@ -120,10 +125,30 @@ class ReplayFailure extends Error {}
 /** Shown to the family on tablets, so the admin's wording wins over the technical name. */
 const toolLabel = (tool: McpToolRecord) => tool.customDescription ?? tool.description ?? tool.name;
 
+/**
+ * Home Assistant intents accept `floor` and `device_class`, which models invent ("floor":
+ * "Bureau" for a room, a switch class for a light) and Home Assistant then rejects. The name,
+ * the area and the domain are enough for a home this size.
+ */
+const HIDDEN_HASS_PARAMS = ['floor', 'device_class'];
+
+export function modelSchema(toolName: string, schema: Record<string, unknown>) {
+  const properties = schema.properties as Record<string, unknown> | undefined;
+  if (!/Hass/.test(toolName) || !properties) return schema;
+  if (!HIDDEN_HASS_PARAMS.some((name) => name in properties)) return schema;
+  const kept = Object.fromEntries(
+    Object.entries(properties).filter(([name]) => !HIDDEN_HASS_PARAMS.includes(name)),
+  );
+  const required = Array.isArray(schema.required)
+    ? (schema.required as string[]).filter((name) => !HIDDEN_HASS_PARAMS.includes(name))
+    : schema.required;
+  return { ...schema, properties: kept, ...(required ? { required } : {}) };
+}
+
 const toLlmTool = (item: ExposedTool): LlmTool => ({
   name: item.exposedName,
   description: item.description,
-  parameters: item.tool.inputSchema,
+  parameters: modelSchema(item.tool.name, item.tool.inputSchema),
 });
 
 const callLabel = ({ tool, arguments: args }: PlannedCall) => {
@@ -880,17 +905,14 @@ export class AgentService {
       run.signal,
     );
     const memories = await this.memory.recall(recallText, run.roomId, run.signal);
-    return {
-      persona,
-      sections: [
-        rendered.prompt,
-        contextBlock,
-        home,
-        memories.length > 0
-          ? `Ce que tu sais sur cette maison :\n${memories.map((item) => `- ${item}`).join('\n')}`
-          : null,
-      ],
-    };
+    const live = [
+      contextBlock,
+      home,
+      memories.length > 0
+        ? `Ce que tu sais sur cette maison :\n${memories.map((item) => `- ${item}`).join('\n')}`
+        : null,
+    ];
+    return { persona, stable: [rendered.prompt], live, sections: [rendered.prompt, ...live] };
   }
 
   private async conversationMessages(
@@ -949,10 +971,13 @@ export class AgentService {
       tools.length > 0 ? await this.ollama.supportsTools(model).catch(() => true) : true;
 
     const canAct = exposed.some((item) => !item.tool.readOnly);
-    const { persona, sections } = await this.promptSections(run, exposed, run.input.text);
+    const { persona, stable, live } = await this.promptSections(run, exposed, run.input.text);
+    // Ollama reuses what it already read when a prompt starts the same way: everything that
+    // changes between requests (time, device states, recalled memories) comes last, with the
+    // request itself, and the system prompt stays identical from one request to the next.
     const systemPrompt = [
       params.systemPrompt,
-      ...sections,
+      ...stable,
       canAct ? ACTION_CLAUSE : null,
       native ? null : structuredToolPrompt(tools),
     ]
@@ -961,7 +986,7 @@ export class AgentService {
     const messages = await this.conversationMessages(run, {
       exposed,
       systemPrompt,
-      userText: run.input.text,
+      userText: withLiveContext(live, run.input.text),
       numCtx: params.numCtx,
       tools: native ? tools : [],
       native,
