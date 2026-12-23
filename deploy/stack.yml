@@ -1,0 +1,44 @@
+# Dockhand stack « ayko » on the homelab: images built by .github/workflows/release.yml.
+# Secrets (AYKO_MASTER_KEY, optional ANTHROPIC_API_KEY) live in the stack's env, never here.
+# Ollama runs on the Mac mini (192.168.68.97:11434), set in the backoffice.
+
+services:
+  core:
+    image: ghcr.io/aymericlefeyer/ayko-core:${TAG:-latest}
+    container_name: ayko-core
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      AYKO_MASTER_KEY: ${AYKO_MASTER_KEY:?AYKO_MASTER_KEY is required}
+      AYKO_PUBLIC_URL: ${AYKO_PUBLIC_URL:-https://ayko.lefeyer.fr}
+      AYKO_CORS_ORIGINS: ${AYKO_CORS_ORIGINS:-}
+      AYKO_LOG_LEVEL: ${AYKO_LOG_LEVEL:-info}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - '${CORE_PORT:-3340}:3100'
+    volumes:
+      - ayko-data:/data
+    stop_grace_period: 15s
+
+  display:
+    image: ghcr.io/aymericlefeyer/ayko-display:${TAG:-latest}
+    container_name: ayko-display
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      AYKO_CORE_URL: http://core:3100
+    ports:
+      - '${DISPLAY_PORT:-3341}:3200'
+    depends_on:
+      - core
+
+volumes:
+  ayko-data:
+    name: ayko-data
+
+# Fixed subnet: a default /20 in 192.168.x would swallow the home router and cut Pangolin.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.20.33.0/24
