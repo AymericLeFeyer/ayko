@@ -63,6 +63,17 @@ describe('claimed actions', () => {
     expect(texts.some((text) => text.includes('menteur'))).toBe(false);
   });
 
+  it('learns a shortcut once the model fixes a refused call', async () => {
+    const salon = await h.room('Salon');
+    const events = await h.chat({ text: 'Allume le modèle maladroit', roomId: salon.id });
+    const trace = await h.api<Trace>('GET', `/traces/${requestIdOf(events)}`);
+    expect(
+      trace.steps.filter((step) => step.kind === 'tool_call').map((step) => step.status),
+    ).toEqual(['error', 'done']);
+    const texts = (await entries()).map((entry) => entry.sampleText);
+    expect(texts.some((text) => text.includes('maladroit'))).toBe(true);
+  });
+
   it('still answers read-only questions without any reminder', async () => {
     const salon = await h.room('Salon');
     const events = await h.chat({ text: 'Quelle température ?', roomId: salon.id });

@@ -102,6 +102,8 @@ interface Run {
   startedAt: number;
   calls: ExecutedCall[];
   anyToolFailed: boolean;
+  /** Tools whose last call failed: a later success means the model fixed its arguments. */
+  failedTools: Set<string>;
   /** A tool able to change something was tried, whatever came of it. */
   actionAttempted: boolean;
   ttftMs: number | null;
@@ -214,6 +216,7 @@ export class AgentService {
       startedAt: performance.now(),
       calls: [],
       anyToolFailed: false,
+      failedTools: new Set(),
       actionAttempted: false,
       ttftMs: null,
       outputTokens: 0,
@@ -731,8 +734,11 @@ export class AgentService {
         blocks: opposite ? withDirectCall(blocks, opposite.id, args) : blocks,
       });
     }
-    if (result.isError) run.anyToolFailed = true;
-    else run.calls.push({ tool, arguments: args, result: result.text });
+    if (result.isError) run.failedTools.add(tool.id);
+    else {
+      run.failedTools.delete(tool.id);
+      run.calls.push({ tool, arguments: args, result: result.text });
+    }
     return { text: result.text, isError: result.isError, declined: false };
   }
 
@@ -764,6 +770,7 @@ export class AgentService {
       if (entry.origin === 'manual') return `Le raccourci a échoué : ${error.message}`;
       run.calls = [];
       run.anyToolFailed = false;
+      run.failedTools.clear();
       return null;
     }
   }
@@ -1125,7 +1132,7 @@ export class AgentService {
         calls: run.calls,
         durationMs,
       });
-      if (!cacheHit && !run.anyToolFailed) {
+      if (!cacheHit && !run.anyToolFailed && run.failedTools.size === 0) {
         await this.learnAliases(run);
         await this.cache.learn({
           text: run.input.text,

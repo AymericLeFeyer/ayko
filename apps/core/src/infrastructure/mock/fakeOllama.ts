@@ -229,6 +229,14 @@ export class FakeOllama {
   private scriptedFalseSuccess(messages: WireMessage[], last: WireMessage | undefined) {
     const said = (pattern: RegExp) =>
       messages.some((message) => message.role === 'user' && pattern.test(message.content));
+    // A model that fills a parameter wrong, reads the refusal, then fixes its call.
+    if (said(/maladroit/)) {
+      const tools = messages.filter((message) => message.role === 'tool');
+      if (tools.length === 0) return { call: { name: 'light_turn_on', arguments: { room: 42 } } };
+      if (tools.length === 1)
+        return { call: { name: 'light_turn_on', arguments: { room: 'atelier' } } };
+      return { text: 'Lumière atelier allumée.' };
+    }
     const stubborn = said(/menteur/);
     if (!stubborn && !said(/hésitant/)) return null;
     // Back from the action it was reminded of: the normal answer reports the real result.
