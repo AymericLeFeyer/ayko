@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  anthropicKeyInput,
   modelParams,
   modelRolesUpdate,
   modelTestRequest,
@@ -12,6 +13,11 @@ import { body, openSse, param } from '../support.js';
 
 export function ollamaRoutes(app: FastifyInstance, { ollama }: Container) {
   app.get('/ollama/endpoints', () => ollama.listEndpoints());
+  app.get('/anthropic', () => ollama.anthropicStatus());
+  app.put('/anthropic', (request) =>
+    ollama.setAnthropicKey(body(anthropicKeyInput, request).apiKey),
+  );
+  app.post('/anthropic/test', () => ollama.testAnthropic());
   app.post('/ollama/endpoints', (request) =>
     ollama.createEndpoint(body(ollamaEndpointInput, request)),
   );

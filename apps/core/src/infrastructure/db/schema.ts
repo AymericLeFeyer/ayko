@@ -223,6 +223,8 @@ export const requests = sqliteTable(
     ttftMs: real('ttft_ms'),
     tokensPerSecond: real('tokens_per_second'),
     outputTokens: integer('output_tokens'),
+    inputTokens: integer('input_tokens'),
+    costUsd: real('cost_usd'),
     durationMs: real('duration_ms'),
     createdAt: text('created_at').notNull(),
   },

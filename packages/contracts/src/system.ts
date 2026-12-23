@@ -29,6 +29,8 @@ export const recentRequest = z.object({
   status: z.enum(['running', 'done', 'error', 'cancelled']),
   durationMs: z.number().nullable(),
   tokensPerSecond: z.number().nullable(),
+  model: z.string().nullable().default(null),
+  costUsd: z.number().nullable().default(null),
   cacheHit: z.boolean(),
   createdAt: isoDate,
 });

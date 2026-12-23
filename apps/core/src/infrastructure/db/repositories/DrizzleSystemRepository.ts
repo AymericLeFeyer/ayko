@@ -140,6 +140,8 @@ export class DrizzleSystemRepository implements SystemRepository {
       status: request.status,
       durationMs: request.durationMs,
       tokensPerSecond: request.tokensPerSecond,
+      model: request.model,
+      costUsd: request.costUsd,
       cacheHit: request.cacheOutcome === 'hit',
       createdAt: request.createdAt,
     }));

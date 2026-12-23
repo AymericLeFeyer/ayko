@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isClaudeModel } from '../../domain/llm/services/claudeModels.js';
 import type { AgentEvent, Camera, ModelParams, StepKind, StepStatus } from '@ayko/contracts';
 import type { ConversationRepository } from '../../domain/conversation/repositories/ConversationRepository.js';
 import { isActionRequest, normalizeText } from '../../domain/cache/services/normalizeText.js';
@@ -105,6 +106,8 @@ interface Run {
   actionAttempted: boolean;
   ttftMs: number | null;
   outputTokens: number;
+  inputTokens: number;
+  costUsd: number;
   evalDurationMs: number;
   model: string | null;
   reasoning: string;
@@ -214,6 +217,8 @@ export class AgentService {
       actionAttempted: false,
       ttftMs: null,
       outputTokens: 0,
+      inputTokens: 0,
+      costUsd: 0,
       evalDurationMs: 0,
       model: null,
       reasoning: '',
@@ -1062,6 +1067,8 @@ export class AgentService {
         toolCalls.push(chunk.call);
       } else {
         run.outputTokens += chunk.outputTokens ?? 0;
+        run.inputTokens += chunk.inputTokens ?? 0;
+        run.costUsd += chunk.costUsd ?? 0;
         run.evalDurationMs += chunk.evalDurationMs ?? 0;
         truncated ||= chunk.truncated === true;
       }
@@ -1086,6 +1093,7 @@ export class AgentService {
       run.emit({ type: 'state.changed', requestId: run.requestId, state: 'answering' });
       run.emit({ type: 'answer.delta', requestId: run.requestId, text: answer });
     }
+    const isClaude = !!run.model && isClaudeModel(run.model);
     const tokensPerSecond =
       run.evalDurationMs > 0 && run.outputTokens > 0
         ? (run.outputTokens * 1000) / run.evalDurationMs
@@ -1105,6 +1113,8 @@ export class AgentService {
       ttftMs: run.ttftMs,
       tokensPerSecond,
       outputTokens: run.outputTokens || null,
+      inputTokens: run.inputTokens || null,
+      costUsd: cacheHit || !isClaude ? 0 : run.costUsd,
       durationMs,
     });
     if (run.calls.length > 0) {
@@ -1135,7 +1145,10 @@ export class AgentService {
         ttftMs: run.ttftMs,
         tokensPerSecond,
         outputTokens: run.outputTokens || null,
+        inputTokens: run.inputTokens || null,
         model: run.model,
+        provider: cacheHit ? 'cache' : isClaude ? 'anthropic' : 'ollama',
+        costUsd: cacheHit || !isClaude ? 0 : run.costUsd,
         cacheHit,
       },
     });

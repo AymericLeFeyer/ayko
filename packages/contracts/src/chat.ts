@@ -162,6 +162,10 @@ export const trace = z.object({
   }),
   ttftMs: z.number().nullable(),
   tokensPerSecond: z.number().nullable(),
+  outputTokens: z.number().nullable().default(null),
+  inputTokens: z.number().nullable().default(null),
+  /** US dollars; null when unknown, 0 for Ollama and the cache. */
+  costUsd: z.number().nullable().default(null),
   durationMs: z.number().nullable(),
   createdAt: isoDate,
   steps: z.array(traceStep),

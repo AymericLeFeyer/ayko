@@ -16,7 +16,7 @@ import { DbLogger, SettingsService } from './application/system/SettingsService.
 import { SystemService } from './application/system/SystemService.js';
 import { VoiceService } from './application/voice/VoiceService.js';
 import type { CameraSource } from './domain/cameras/CameraProvider.js';
-import type { LlmProviderFactory } from './domain/llm/LlmProvider.js';
+import type { CloudChatProvider, LlmProviderFactory } from './domain/llm/LlmProvider.js';
 import type { McpConnectionFactory } from './domain/mcp/McpConnection.js';
 import {
   HomeAssistantCameras,
@@ -42,6 +42,7 @@ import { FAKE_HA_TOKEN, FakeHomeAssistant } from './infrastructure/mock/fakeHome
 import { FakeOllama } from './infrastructure/mock/fakeOllama.js';
 import { fetchHostMetrics } from './infrastructure/ollama/fetchHostMetrics.js';
 import { OllamaProvider } from './infrastructure/ollama/OllamaProvider.js';
+import { AnthropicProvider } from './infrastructure/anthropic/AnthropicProvider.js';
 import { AesVault } from './infrastructure/system/AesVault.js';
 import { createVoiceEngine } from './infrastructure/voice/FakeVoiceEngine.js';
 import type { Env } from './shared/env.js';
@@ -55,6 +56,7 @@ const RETENTION_INTERVAL_MS = 3_600_000;
 export interface ContainerOverrides {
   databaseFile?: string;
   createLlmProvider?: LlmProviderFactory;
+  createCloudProvider?: (apiKey: string) => CloudChatProvider;
   createMcpConnection?: McpConnectionFactory;
 }
 
@@ -76,6 +78,11 @@ export async function createContainer(env: Env, overrides: ContainerOverrides = 
     bus,
     logger,
     fetchHostMetrics,
+    {
+      settings: systemRepository,
+      envKey: env.anthropicApiKey,
+      createProvider: overrides.createCloudProvider ?? ((key) => new AnthropicProvider(key)),
+    },
   );
   const registry = new McpRegistry(
     new DrizzleMcpRepository(db),

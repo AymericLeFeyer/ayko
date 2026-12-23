@@ -34,6 +34,8 @@ export interface RequestUpdate {
   ttftMs?: number | null;
   tokensPerSecond?: number | null;
   outputTokens?: number | null;
+  inputTokens?: number | null;
+  costUsd?: number | null;
   durationMs?: number | null;
 }
 

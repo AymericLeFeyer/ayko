@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  AnthropicStatus,
   EndpointTestResult,
+  OllamaModel,
+  OllamaModelDetail,
   HostMetrics,
   ModelRole,
   ModelRoleName,
@@ -11,11 +14,14 @@ import type {
 } from '@ayko/contracts';
 import type { z } from 'zod';
 import type {
+  CloudChatProvider,
+  CloudSetup,
   LlmChatRequest,
   LlmChunk,
   LlmProvider,
   LlmProviderFactory,
 } from '../../domain/llm/LlmProvider.js';
+import { CLAUDE_MODELS, isClaudeModel } from '../../domain/llm/services/claudeModels.js';
 import type { EndpointRecord, LlmRepository } from '../../domain/llm/repositories/LlmRepository.js';
 import {
   computeHostMetrics,
@@ -43,7 +49,88 @@ export class OllamaService {
     private readonly bus: EventBus,
     private readonly logger: Logger,
     private readonly readMetrics: (url: string) => Promise<string>,
+    private readonly cloud: CloudSetup | null = null,
   ) {}
+
+  private cloudProvider: { key: string; provider: CloudChatProvider } | null = null;
+
+  private async anthropicKey(): Promise<{ key: string; source: 'env' | 'backoffice' } | null> {
+    if (!this.cloud) return null;
+    if (this.cloud.envKey) return { key: this.cloud.envKey, source: 'env' };
+    const stored = await this.cloud.settings.getSetting<{ secretId?: string }>('anthropic');
+    const key = stored?.secretId ? (await this.vault.read(stored.secretId)).apiKey : undefined;
+    return key ? { key, source: 'backoffice' } : null;
+  }
+
+  private async anthropic(): Promise<CloudChatProvider> {
+    const found = await this.anthropicKey();
+    if (!found || !this.cloud) {
+      throw new AppError(
+        'anthropic_unconfigured',
+        'Aucune clé Anthropic : ajoute-la dans Modèles',
+        503,
+      );
+    }
+    if (this.cloudProvider?.key !== found.key) {
+      this.cloudProvider = { key: found.key, provider: this.cloud.createProvider(found.key) };
+    }
+    return this.cloudProvider.provider;
+  }
+
+  async anthropicStatus(): Promise<AnthropicStatus> {
+    const found = await this.anthropicKey();
+    return { configured: !!found, source: found?.source ?? null, models: CLAUDE_MODELS };
+  }
+
+  async setAnthropicKey(apiKey: string | null): Promise<AnthropicStatus> {
+    if (!this.cloud) throw new AppError('anthropic_unavailable', 'Claude indisponible', 503);
+    const stored = await this.cloud.settings.getSetting<{ secretId?: string }>('anthropic');
+    if (apiKey) {
+      const secretId = await this.vault.store({ apiKey }, stored?.secretId ?? null);
+      await this.cloud.settings.setSetting('anthropic', { secretId });
+    } else if (stored?.secretId) {
+      await this.vault.remove(stored.secretId);
+      await this.cloud.settings.setSetting('anthropic', {});
+    }
+    this.cloudProvider = null;
+    this.logger.log(
+      'info',
+      'ollama',
+      apiKey ? 'Clé Anthropic enregistrée' : 'Clé Anthropic retirée',
+    );
+    this.bus.publish({ topic: 'ollama.changed' });
+    return this.anthropicStatus();
+  }
+
+  async testAnthropic(): Promise<EndpointTestResult> {
+    const started = performance.now();
+    try {
+      const version = await (await this.anthropic()).version();
+      return { ok: true, latencyMs: performance.now() - started, version, error: null };
+    } catch (error) {
+      return {
+        ok: false,
+        latencyMs: performance.now() - started,
+        version: null,
+        error: errorMessage(error),
+      };
+    }
+  }
+
+  private async claudeModels(): Promise<OllamaModel[]> {
+    if (!(await this.anthropicKey())) return [];
+    return CLAUDE_MODELS.map((model) => ({
+      name: model.name,
+      sizeBytes: 0,
+      modifiedAt: null,
+      family: 'claude',
+      parameterSize: null,
+      quantization: null,
+      supportsTools: true,
+      supportsVision: true,
+      supportsEmbedding: false,
+    }));
+  }
 
   private toDto({ headersSecretId: _secret, ...endpoint }: EndpointRecord): OllamaEndpoint {
     return { ...endpoint, host: this.hosts.get(endpoint.id)?.metrics ?? null };
@@ -191,11 +278,29 @@ export class OllamaService {
     await Promise.all(endpoints.map((endpoint) => this.probe(endpoint)));
   }
 
-  listModels() {
-    return this.withProvider((provider) => provider.listModels());
+  /** Claude models sit after Ollama's, so roles and the playground offer both. */
+  async listModels() {
+    const cloud = await this.claudeModels();
+    try {
+      return [...(await this.withProvider((provider) => provider.listModels())), ...cloud];
+    } catch (error) {
+      if (cloud.length > 0) return cloud;
+      throw error;
+    }
   }
 
-  showModel(name: string) {
+  async showModel(name: string): Promise<OllamaModelDetail> {
+    if (isClaudeModel(name)) {
+      const model = (await this.claudeModels()).find((item) => item.name === name);
+      if (!model) throw notFound('Model');
+      return {
+        ...model,
+        template: null,
+        parameters: null,
+        license: null,
+        contextLength: 1_000_000,
+      };
+    }
     return this.withProvider((provider) => provider.showModel(name));
   }
 
@@ -232,6 +337,7 @@ export class OllamaService {
   }
 
   async supportsTools(model: string) {
+    if (isClaudeModel(model)) return true;
     const known = this.toolSupport.get(model);
     if (known !== undefined) return known;
     const detail = await this.showModel(model);
@@ -241,6 +347,10 @@ export class OllamaService {
 
   /** Failover only happens before the first chunk: a started stream cannot be resumed. */
   async *chat(request: LlmChatRequest, signal?: AbortSignal): AsyncGenerator<LlmChunk> {
+    if (isClaudeModel(request.model)) {
+      yield* (await this.anthropic()).chat(request, signal);
+      return;
+    }
     let lastError: unknown = new AppError('ollama_unavailable', 'Aucun endpoint Ollama actif', 503);
     for (const endpoint of await this.candidates()) {
       let started = false;

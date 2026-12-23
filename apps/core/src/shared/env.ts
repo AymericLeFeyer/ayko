@@ -15,6 +15,7 @@ const schema = z.object({
   AYKO_CORS_ORIGINS: z.string().default(''),
   AYKO_BACKOFFICE_DIR: z.string().optional(),
   AYKO_FAKE_OLLAMA_PORT: z.coerce.number().int().default(11535),
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 export interface Env {
@@ -28,6 +29,8 @@ export interface Env {
   corsOrigins: string[];
   backofficeDir: string | null;
   fakeOllamaPort: number;
+  /** Optional: Claude can also be set up from the backoffice. */
+  anthropicApiKey: string | null;
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -51,5 +54,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     corsOrigins: origins,
     backofficeDir: parsed.AYKO_BACKOFFICE_DIR ?? null,
     fakeOllamaPort: parsed.AYKO_FAKE_OLLAMA_PORT,
+    anthropicApiKey: parsed.ANTHROPIC_API_KEY?.trim() || null,
   };
 }

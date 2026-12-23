@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { AgentEvent, McpServer, Room } from '@ayko/contracts';
-import { createContainer, type Container } from '../src/container.js';
+import { createContainer, type Container, type ContainerOverrides } from '../src/container.js';
 import { buildServer } from '../src/presentation/http/server.js';
 import { loadEnv } from '../src/shared/env.js';
 import { sleep } from '../src/shared/async.js';
@@ -23,9 +23,9 @@ export interface Harness {
 }
 
 /** Full stack in mock mode: real SQLite, real stdio MCP server, fake Ollama over HTTP. */
-export async function startHarness(): Promise<Harness> {
+export async function startHarness(overrides: ContainerOverrides = {}): Promise<Harness> {
   const env = loadEnv({ AYKO_MOCK: 'true', AYKO_FAKE_OLLAMA_PORT: '0', AYKO_LOG_LEVEL: 'error' });
-  const container = await createContainer(env, { databaseFile: ':memory:' });
+  const container = await createContainer(env, { databaseFile: ':memory:', ...overrides });
   const app = await buildServer(container);
   await container.start();
   await app.listen({ host: '127.0.0.1', port: 0 });

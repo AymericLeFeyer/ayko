@@ -41,6 +41,10 @@ export type LlmChunk =
       type: 'done';
       outputTokens: number | null;
       evalDurationMs: number | null;
+      /** Reported by cloud models only. */
+      inputTokens?: number | null;
+      /** US dollars, cloud models only. */
+      costUsd?: number | null;
       /** The model stopped on a limit (window or `maxTokens`), not because it had finished. */
       truncated?: boolean;
     };
@@ -64,3 +68,20 @@ export interface LlmEndpointConfig {
 }
 
 export type LlmProviderFactory = (config: LlmEndpointConfig) => LlmProvider;
+
+/** A hosted model reached with an API key (Claude). It has no model store to manage. */
+export interface CloudChatProvider {
+  version(signal?: AbortSignal): Promise<string>;
+  chat(request: LlmChatRequest, signal?: AbortSignal): AsyncIterable<LlmChunk>;
+}
+
+export interface CloudSetup {
+  /** Where the encrypted key's vault id is stored. */
+  settings: {
+    getSetting<T>(key: string): Promise<T | null>;
+    setSetting(key: string, value: unknown): Promise<void>;
+  };
+  /** ANTHROPIC_API_KEY, which takes precedence over the backoffice. */
+  envKey: string | null;
+  createProvider: (apiKey: string) => CloudChatProvider;
+}
