@@ -22,7 +22,9 @@ services:
       - ayko-data:/data
     stop_grace_period: 15s
 
+  # Tablets are paused (the backoffice playground has a tablet view): `--profile tablettes` brings them back.
   display:
+    profiles: ['tablettes']
     image: ghcr.io/aymericlefeyer/ayko-display:${TAG:-latest}
     container_name: ayko-display
     restart: unless-stopped
