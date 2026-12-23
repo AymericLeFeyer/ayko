@@ -1,0 +1,832 @@
+/*
+ * The tablet conversation screen, copied from apps/display/src/presentation/styles.css and scoped
+ * under .ayko-tablet so nothing reaches the Vibe Design pages. TabletView draws the screen at
+ * tablet size and scales it to the page, so viewport units became container units. Keyframes and
+ * the chip class got a `tablet-` prefix: Vibe and Tailwind already use those names. Dark palette
+ * of the tablet, its light one with the light theme.
+ */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/public-sans';
+
+.ayko-tablet {
+  --tablet-display: 'Bricolage Grotesque Variable', 'Public Sans Variable', sans-serif;
+  --tablet-text: 'Public Sans Variable', system-ui, sans-serif;
+  --bg: #0f1820;
+  --surface: #182430;
+  --text: #eef2ef;
+  --muted: #a3b1b9;
+  --line: #2d3c47;
+  --lamp: #e2a03f;
+  --on-lamp: #18232c;
+  --danger: #ef7a68;
+  --ok: #58bd8a;
+  --info: #72b4dc;
+  --tone: var(--muted);
+  container: tablet / size;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: top left;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--tablet-text);
+  font-size: 22px;
+  line-height: 1.4;
+  font-feature-settings: 'tnum';
+}
+/* The bezel: the screen inside is drawn at tablet size and scaled to the page width. */
+.ayko-tablet-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  outline: 8px solid #26323c;
+  outline-offset: -1px;
+  margin: 8px 8px 16px;
+  box-shadow: 0 20px 50px -25px rgb(0 0 0 / 60%);
+}
+:root[data-theme='light'] .ayko-tablet-frame {
+  outline-color: #05090c;
+}
+:root[data-theme='light'] .ayko-tablet {
+  --bg: #e9edea;
+  --surface: #f6f8f6;
+  --text: #18232c;
+  --muted: #4d5c66;
+  --line: #c9d1cc;
+  --lamp: #a96f12;
+  --on-lamp: #fff;
+  --danger: #b3372b;
+  --ok: #2c7a53;
+  --info: #2a6d94;
+}
+.ayko-tablet h1,
+.ayko-tablet .card-title {
+  font-family: var(--tablet-display);
+  font-weight: 600;
+}
+.ayko-tablet .big-number {
+  font-feature-settings: normal;
+}
+.ayko-tablet :focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+}
+.ayko-tablet button {
+  cursor: pointer;
+}
+.ayko-tablet .composer input:focus {
+  border-color: var(--lamp);
+  box-shadow: none;
+}
+
+/* Conversation: the orb in the middle, answers around it, words kept small at the edge */
+.ayko-tablet .conversation {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100%;
+  animation: tablet-rise 0.5s ease-out;
+}
+@keyframes tablet-rise {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+.ayko-tablet .stage {
+  --orb: min(34cqh, 26cqw);
+  /* Cards start just outside the orb and grow away from it. */
+  --orb-gap-x: calc(var(--orb) * 0.44);
+  --orb-gap-y: calc(var(--orb) * 0.04);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.ayko-tablet .stage-actions {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 16px;
+  display: flex;
+  gap: 4px;
+  font-size: 18px;
+}
+.ayko-tablet .stage-actions .button {
+  min-height: 48px;
+  padding: 6px 12px;
+}
+.ayko-tablet .orbit-center {
+  grid-area: 1 / 1;
+}
+
+/* The full-size layer turns around the centre of the stage, which is the centre of the orb. */
+.ayko-tablet .satellite {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: tablet-orbit-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes tablet-orbit-in {
+  from {
+    opacity: 0;
+    transform: rotate(-80deg) scale(0.12);
+  }
+}
+.ayko-tablet .satellite-body {
+  position: absolute;
+  min-width: min(24cqw, 240px);
+  max-width: min(28cqw, 380px);
+  max-height: calc(50% - var(--orb-gap-y) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.ayko-tablet [data-slot='0'] .satellite-body {
+  bottom: calc(50% + var(--orb-gap-y));
+  left: calc(50% + var(--orb-gap-x));
+}
+/* Leaves room for the stage actions in the top left corner. */
+.ayko-tablet [data-slot='1'] .satellite-body {
+  right: calc(50% + var(--orb-gap-x));
+  bottom: calc(50% + var(--orb-gap-y));
+  max-height: calc(50% - var(--orb-gap-y) - 64px);
+}
+.ayko-tablet [data-slot='2'] .satellite-body {
+  top: calc(50% + var(--orb-gap-y));
+  left: calc(50% + var(--orb-gap-x));
+}
+.ayko-tablet .satellite-body .big-number {
+  font-size: 48px;
+}
+.ayko-tablet .satellite-body .forecast {
+  font-size: 17px;
+}
+.ayko-tablet .satellite-body .forecast li {
+  padding: 2px 0;
+}
+.ayko-tablet .satellite-body > .markdown,
+.ayko-tablet .satellite-body > .raw-block {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 22px;
+}
+
+.ayko-tablet .thread {
+  position: absolute;
+  z-index: 1;
+  left: 28px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  width: min(30cqw, 400px);
+  max-height: 46%;
+}
+.ayko-tablet .exchanges {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  user-select: text;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 32px);
+}
+.ayko-tablet .exchanges > :first-child {
+  margin-top: auto;
+  padding-top: 28px;
+}
+.ayko-tablet .exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: tablet-message-up 0.3s ease-out;
+}
+@keyframes tablet-message-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.ayko-tablet .message {
+  max-width: 88%;
+  padding: 6px 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+.ayko-tablet .message-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 3px;
+  background: color-mix(in srgb, var(--lamp) 24%, var(--surface));
+}
+.ayko-tablet .message-ayko {
+  align-self: flex-start;
+  border-bottom-left-radius: 3px;
+  background: var(--surface);
+}
+.ayko-tablet .message-ayko .markdown {
+  font-size: 18px;
+}
+.ayko-tablet .exchange-error {
+  align-self: flex-start;
+  color: var(--danger);
+}
+.ayko-tablet .logs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 20px;
+  min-height: 34px;
+  padding: 0 32px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.ayko-tablet .status {
+  min-height: 1.4em;
+}
+.ayko-tablet .log {
+  min-width: 0;
+  max-width: min(100%, 720px);
+}
+/* Tool labels are the server's whole description: they must stay on one line. */
+.ayko-tablet .step-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ayko-tablet .composer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding: 8px 28px 16px;
+}
+.ayko-tablet .composer input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.ayko-tablet .composer input::placeholder {
+  color: var(--muted);
+}
+
+/* Activity */
+.ayko-tablet .step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ayko-tablet .step small {
+  font-size: 13px;
+}
+.ayko-tablet .step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.ayko-tablet .step-running .step-dot {
+  background: var(--lamp);
+  animation: tablet-blink 1s steps(2) infinite;
+}
+.ayko-tablet .step-error .step-dot {
+  background: var(--danger);
+}
+@keyframes tablet-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Cards */
+.ayko-tablet [data-tone='on'] {
+  --tone: var(--lamp);
+}
+.ayko-tablet [data-tone='ok'] {
+  --tone: var(--ok);
+}
+.ayko-tablet [data-tone='info'] {
+  --tone: var(--info);
+}
+.ayko-tablet [data-tone='alert'] {
+  --tone: var(--danger);
+}
+.ayko-tablet [data-tone='off'] {
+  --tone: var(--muted);
+}
+.ayko-tablet .card {
+  position: relative;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.ayko-tablet .card[data-tone]:not([data-tone='off']) {
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 40%, var(--line));
+}
+.ayko-tablet .card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ayko-tablet .card-title {
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.ayko-tablet .tone-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  color: var(--tone);
+}
+.ayko-tablet .big-number {
+  font-family: var(--tablet-display);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.ayko-tablet .entity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 56px;
+}
+.ayko-tablet .entity + .entity {
+  margin-top: 6px;
+}
+.ayko-tablet .entity-action {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+/* Alone in its card, the row makes the whole card the touch target. */
+.ayko-tablet .card > .entity-action:only-child {
+  position: static;
+}
+.ayko-tablet .entity-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+.ayko-tablet .entity-action[aria-busy='true'] {
+  opacity: 0.6;
+}
+.ayko-tablet .entity-action:active::after {
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.ayko-tablet .entity-cta {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--line));
+  color: var(--text);
+  font-size: 16px;
+}
+.ayko-tablet .entity-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ayko-tablet .entity-name {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.ayko-tablet .entity-state {
+  color: var(--tone);
+  font-size: 18px;
+  font-weight: 600;
+}
+.ayko-tablet .events li,
+.ayko-tablet .plain-list li,
+.ayko-tablet .forecast li {
+  padding: 6px 0;
+}
+.ayko-tablet .events li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.ayko-tablet .events small {
+  display: block;
+  color: var(--muted);
+  font-size: 18px;
+}
+.ayko-tablet .event-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.ayko-tablet .event-time {
+  font-weight: 600;
+}
+.ayko-tablet .forecast {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 20px;
+}
+.ayko-tablet .jump-to-end {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  white-space: nowrap;
+  font-size: 18px;
+  transform: translateX(-50%);
+}
+
+/* Markdown: preflight resets everything, and the answer is read from 2 metres. */
+.ayko-tablet .markdown {
+  max-width: 36em;
+  overflow-wrap: anywhere;
+  font-size: 26px;
+}
+.ayko-tablet .markdown > * + * {
+  margin-top: 0.7em;
+}
+.ayko-tablet .markdown h1,
+.ayko-tablet .markdown h2,
+.ayko-tablet .markdown h3,
+.ayko-tablet .markdown h4 {
+  font-family: var(--tablet-display);
+  font-weight: 600;
+  line-height: 1.2;
+  font-feature-settings: normal;
+}
+.ayko-tablet .markdown h1 {
+  font-size: 1.5em;
+}
+.ayko-tablet .markdown h2 {
+  font-size: 1.3em;
+}
+.ayko-tablet .markdown h3,
+.ayko-tablet .markdown h4 {
+  font-size: 1.1em;
+}
+.ayko-tablet .markdown strong {
+  font-weight: 700;
+}
+.ayko-tablet .markdown em {
+  font-style: italic;
+}
+.ayko-tablet .markdown ul,
+.ayko-tablet .markdown ol {
+  padding-left: 1.3em;
+}
+.ayko-tablet .markdown ul {
+  list-style: disc;
+}
+.ayko-tablet .markdown ol {
+  list-style: decimal;
+}
+.ayko-tablet .markdown li + li {
+  margin-top: 0.25em;
+}
+.ayko-tablet .markdown li::marker {
+  color: var(--lamp);
+}
+.ayko-tablet .markdown blockquote {
+  padding-left: 0.8em;
+  border-left: 3px solid var(--lamp);
+  color: var(--muted);
+}
+.ayko-tablet .markdown code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.85em;
+}
+.ayko-tablet .markdown pre {
+  overflow-x: auto;
+  padding: 0.7em 0.9em;
+  border-radius: 8px;
+  background: var(--surface);
+  touch-action: pan-x pan-y;
+}
+.ayko-tablet .markdown pre code {
+  padding: 0;
+  background: none;
+}
+.ayko-tablet .markdown table {
+  display: block;
+  overflow-x: auto;
+}
+.ayko-tablet .markdown hr {
+  border-color: var(--line);
+}
+.ayko-tablet .raw-block {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ayko-tablet .image {
+  max-height: 40cqh;
+  border-radius: 8px;
+}
+.ayko-tablet .camera-card {
+  display: block;
+  width: min(28cqw, 380px);
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ayko-tablet .camera-frame {
+  position: relative;
+  display: grid;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  background: #000;
+  color: var(--muted);
+}
+/* Out of the flow: the frame sets the size, whatever the shape of the camera's image. */
+.ayko-tablet .camera-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ayko-tablet .camera-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+}
+.ayko-tablet .camera-fullscreen {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.ayko-tablet .camera-fullscreen img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ayko-tablet .camera-fullscreen .camera-name {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 55%);
+}
+.ayko-tablet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ayko-tablet th,
+.ayko-tablet td {
+  padding: 6px 12px 6px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.ayko-tablet .progress {
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--line);
+}
+.ayko-tablet .progress span {
+  display: block;
+  height: 100%;
+  background: var(--tone, var(--lamp));
+}
+
+/* Controls: every target is at least 48 px */
+.ayko-tablet .button,
+.ayko-tablet .tablet-chip {
+  min-height: 56px;
+  padding: 8px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.ayko-tablet .tablet-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ayko-tablet .button-ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.ayko-tablet .button-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ayko-tablet .button-primary {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--on-lamp);
+  font-weight: 600;
+}
+.ayko-tablet .button-large {
+  min-width: 200px;
+  min-height: 88px;
+  font-size: 32px;
+}
+.ayko-tablet .icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.ayko-tablet .icon-button-primary {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--on-lamp);
+}
+.ayko-tablet .icon-button:disabled {
+  opacity: 0.4;
+}
+.ayko-tablet .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Confirmation */
+.ayko-tablet .overlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 32px;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+}
+.ayko-tablet .overlay-question {
+  font-family: var(--tablet-display);
+  font-size: 48px;
+  font-weight: 600;
+}
+.ayko-tablet .overlay-actions {
+  display: flex;
+  gap: 24px;
+}
+.ayko-tablet .overlay-timer {
+  color: var(--muted);
+}
+
+/* Orb: the one orchestrated animation of the interface */
+.ayko-tablet .orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ayko-tablet .orb svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ayko-tablet .orb-ring {
+  fill: none;
+  stroke: var(--lamp);
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+  transform-origin: 100px 100px;
+}
+.ayko-tablet .orb-ring-inner {
+  stroke-opacity: 0.8;
+}
+.ayko-tablet .orb-core {
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--lamp) 55%, transparent);
+  animation: tablet-breathe 5s ease-in-out infinite;
+}
+@keyframes tablet-breathe {
+  50% {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+}
+@keyframes tablet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ayko-tablet .orb-listening .orb-core {
+  animation: tablet-keystroke 0.25s ease-out;
+}
+@keyframes tablet-keystroke {
+  from {
+    transform: scale(1.14);
+  }
+}
+.ayko-tablet .orb-thinking .orb-ring {
+  animation: tablet-spin 4s linear infinite;
+}
+.ayko-tablet .orb-thinking .orb-ring-inner {
+  animation-duration: 2.6s;
+  animation-direction: reverse;
+}
+.ayko-tablet .orb-answering .orb-core {
+  animation-duration: 1.4s;
+}
+.ayko-tablet .orb-error .orb-core {
+  background: var(--danger);
+  box-shadow: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayko-tablet * {
+    animation: none !important;
+  }
+}
+
+/* Portrait */
+@container tablet (orientation: portrait) {
+  .ayko-tablet .orbit-center {
+    align-self: start;
+    margin-top: 28cqh;
+  }
+  .ayko-tablet .satellite-body,
+  .ayko-tablet [data-slot='1'] .satellite-body {
+    max-width: 45cqw;
+    max-height: 20cqh;
+  }
+  .ayko-tablet [data-slot='0'] .satellite-body {
+    top: 76px;
+    right: 28px;
+    bottom: auto;
+    left: auto;
+  }
+  .ayko-tablet [data-slot='1'] .satellite-body {
+    top: 76px;
+    right: auto;
+    bottom: auto;
+    left: 28px;
+  }
+  .ayko-tablet [data-slot='2'] .satellite-body {
+    top: 54cqh;
+    left: 28px;
+    max-width: calc(100% - 56px);
+  }
+  .ayko-tablet .thread {
+    right: 28px;
+    width: auto;
+    max-height: 18cqh;
+  }
+}

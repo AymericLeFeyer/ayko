@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Stat as VibeStat } from 'vibe-design';
+import { Segmented, Stat as VibeStat } from 'vibe-design';
 import { usePlaygroundRun, type Exchange } from '@/application/chat/usePlaygroundRun';
-import { ollamaApi, personaApi, roomApi } from '@/infrastructure/api';
+import { ollamaApi, roomApi } from '@/infrastructure/api';
 import { EmptyState, Field, Light, PageHeader, Panel } from '@/presentation/components/common';
 import {
   CostStrip,
@@ -15,8 +15,15 @@ import {
 } from '@/presentation/components/provider';
 import { formatMs, formatRate } from '@/shared/format';
 import { Badge, Button, Checkbox, Select, Textarea } from '@/presentation/components/controls';
+import { TabletView } from '@/presentation/tablet/TabletView';
 
 const DEFAULT = '__default';
+
+type View = 'debug' | 'tablet';
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'debug', label: 'Débogage' },
+  { value: 'tablet', label: 'Vue tablette' },
+];
 
 function Choice(props: {
   label: string;
@@ -140,30 +147,34 @@ export function PlaygroundPage() {
   const replay = useLocation().state as { text?: string } | null;
   const [text, setText] = useState(replay?.text ?? '');
   const [model, setModel] = useState(DEFAULT);
-  const [persona, setPersona] = useState(DEFAULT);
   const [room, setRoom] = useState(DEFAULT);
   const [bypassCache, setBypassCache] = useState(false);
-  const { exchanges, confirm, send, cancel, answerConfirm, reset } = usePlaygroundRun();
+  const [view, setView] = useState<View>('debug');
+  const { exchanges, tablet, confirm, send, cancel, answerConfirm, reset, typing } =
+    usePlaygroundRun();
 
   const models = useQuery({ queryKey: ['ollama', 'models'], queryFn: ollamaApi.models });
-  const personas = useQuery({ queryKey: ['personas'], queryFn: personaApi.list });
   const rooms = useQuery({ queryKey: ['rooms'], queryFn: roomApi.list });
   const running = exchanges.at(-1)?.pending ?? false;
 
+  const suggestions = rooms.data?.find((item) => item.id === room)?.config.suggestions ?? [];
+
   useEffect(() => {
-    window.scrollTo({ top: document.body.scrollHeight });
-  }, [exchanges]);
+    if (view === 'debug') window.scrollTo({ top: document.body.scrollHeight });
+  }, [exchanges, view]);
+
+  const ask = (question: string) =>
+    void send({
+      text: question,
+      model: model === DEFAULT ? null : model,
+      roomId: room === DEFAULT ? null : room,
+      bypassCache,
+    });
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!text.trim() || running) return;
-    void send({
-      text,
-      model: model === DEFAULT ? null : model,
-      personaId: persona === DEFAULT ? null : persona,
-      roomId: room === DEFAULT ? null : room,
-      bypassCache,
-    });
+    ask(text);
     setText('');
   };
 
@@ -171,11 +182,20 @@ export function PlaygroundPage() {
     <>
       <PageHeader
         title="Terrain de jeu"
-        intro="Parlez à Ayko comme depuis une tablette, et voyez chaque étape."
+        intro="Parlez à Ayko et voyez chaque étape, ou son écran de tablette."
         actions={
-          <Button variant="outline" size="sm" onClick={reset} disabled={running}>
-            Nouvelle conversation
-          </Button>
+          <>
+            <Segmented
+              label="Affichage"
+              options={VIEWS}
+              value={view}
+              onChange={setView}
+              size="md"
+            />
+            <Button variant="outline" size="sm" onClick={reset} disabled={running}>
+              Nouvelle conversation
+            </Button>
+          </>
         }
       />
       <div className="flex flex-wrap gap-3">
@@ -190,13 +210,6 @@ export function PlaygroundPage() {
           }))}
         />
         <Choice
-          label="Persona"
-          value={persona}
-          onChange={setPersona}
-          defaultLabel="Persona de la pièce"
-          options={(personas.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
-        />
-        <Choice
           label="Pièce simulée"
           value={room}
           onChange={setRoom}
@@ -205,57 +218,81 @@ export function PlaygroundPage() {
         />
       </div>
 
-      <SessionTotals exchanges={exchanges} />
-
-      <div className="space-y-4">
-        {exchanges.length === 0 ? (
-          <EmptyState title="Posez une question" hint="Par exemple : allume la lumière du salon." />
-        ) : (
-          exchanges.map((exchange) => <ExchangeView key={exchange.id} exchange={exchange} />)
-        )}
-      </div>
-
-      {confirm && (
-        <Panel className="flex flex-wrap items-center justify-between gap-3 border-warn/50">
-          <p className="font-medium">{confirm.label}</p>
-          <span className="flex gap-2">
-            <Button onClick={() => answerConfirm(true)}>Oui</Button>
-            <Button variant="outline" onClick={() => answerConfirm(false)}>
-              Non
-            </Button>
-          </span>
-        </Panel>
-      )}
-
-      <form
-        onSubmit={submit}
-        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-2 rounded-xl border border-line bg-bg/90 p-3 backdrop-blur md:bottom-2"
-      >
-        <Textarea
-          aria-label="Votre message"
-          rows={2}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) submit(event);
-          }}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {view === 'tablet' ? (
+        <>
+          <TabletView
+            session={tablet}
+            busy={running}
+            confirm={confirm}
+            suggestions={suggestions}
+            onSend={ask}
+            onTyping={typing}
+            onCancel={cancel}
+            onAnswerConfirm={answerConfirm}
+          />
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={bypassCache} onCheckedChange={setBypassCache} />
             Ignorer les raccourcis
           </label>
-          {running ? (
-            <Button type="button" variant="outline" onClick={cancel}>
-              Annuler la requête
-            </Button>
-          ) : (
-            <Button type="submit" disabled={!text.trim()}>
-              Envoyer
-            </Button>
+        </>
+      ) : (
+        <>
+          <SessionTotals exchanges={exchanges} />
+
+          <div className="space-y-4">
+            {exchanges.length === 0 ? (
+              <EmptyState
+                title="Posez une question"
+                hint="Par exemple : allume la lumière du salon."
+              />
+            ) : (
+              exchanges.map((exchange) => <ExchangeView key={exchange.id} exchange={exchange} />)
+            )}
+          </div>
+
+          {confirm && (
+            <Panel className="flex flex-wrap items-center justify-between gap-3 border-warn/50">
+              <p className="font-medium">{confirm.label}</p>
+              <span className="flex gap-2">
+                <Button onClick={() => answerConfirm(true)}>Oui</Button>
+                <Button variant="outline" onClick={() => answerConfirm(false)}>
+                  Non
+                </Button>
+              </span>
+            </Panel>
           )}
-        </div>
-      </form>
+
+          <form
+            onSubmit={submit}
+            className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-2 rounded-xl border border-line bg-bg/90 p-3 backdrop-blur md:bottom-2"
+          >
+            <Textarea
+              aria-label="Votre message"
+              rows={2}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) submit(event);
+              }}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={bypassCache} onCheckedChange={setBypassCache} />
+                Ignorer les raccourcis
+              </label>
+              {running ? (
+                <Button type="button" variant="outline" onClick={cancel}>
+                  Annuler la requête
+                </Button>
+              ) : (
+                <Button type="submit" disabled={!text.trim()}>
+                  Envoyer
+                </Button>
+              )}
+            </div>
+          </form>
+        </>
+      )}
     </>
   );
 }

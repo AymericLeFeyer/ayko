@@ -1,6 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useReducer, useRef, useState } from 'react';
 import type { AgentEvent, AnswerStats, ChatRequest, StepKind, StepStatus } from '@ayko/contracts';
 import { chatApi } from '@/infrastructure/api';
+import { failureFrame, toFrame } from '@/presentation/tablet/frames';
+import { initialSession, sessionReducer } from '@/presentation/tablet/session';
 
 export interface Step {
   stepId: string;
@@ -27,9 +29,13 @@ export interface PendingConfirm {
   expiresAt: string;
 }
 
-/** Orchestrates one playground conversation over the /chat event stream. */
+/**
+ * Orchestrates one playground conversation over the /chat event stream. The same events also
+ * drive `tablet`, the session of the tablet view, through the reducer copied from apps/display.
+ */
 export function usePlaygroundRun() {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [tablet, dispatchTablet] = useReducer(sessionReducer, initialSession);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const conversationId = useRef<string | null>(null);
   const requestId = useRef<string | null>(null);
@@ -40,6 +46,8 @@ export function usePlaygroundRun() {
     );
 
   const apply = (event: AgentEvent) => {
+    const frame = toFrame(event);
+    if (frame) dispatchTablet({ type: 'frame', frame });
     switch (event.type) {
       case 'request.accepted':
         conversationId.current = event.conversationId;
@@ -76,10 +84,12 @@ export function usePlaygroundRun() {
   };
 
   const send = useCallback(async (input: Omit<ChatRequest, 'conversationId'>) => {
+    const id = crypto.randomUUID();
+    dispatchTablet({ type: 'send', id, text: input.text });
     setExchanges((list) => [
       ...list,
       {
-        id: crypto.randomUUID(),
+        id,
         question: input.text,
         requestId: null,
         answer: '',
@@ -97,7 +107,9 @@ export function usePlaygroundRun() {
         apply(event);
       }
     } catch (error) {
-      patchLast((item) => ({ ...item, error: (error as Error).message, pending: false }));
+      const message = (error as Error).message;
+      patchLast((item) => ({ ...item, error: message, pending: false }));
+      dispatchTablet({ type: 'frame', frame: failureFrame(requestId.current ?? id, message) });
     }
     requestId.current = null;
   }, []);
@@ -109,12 +121,16 @@ export function usePlaygroundRun() {
   const answerConfirm = (accepted: boolean) => {
     if (confirm) void chatApi.confirm(confirm.confirmId, accepted);
     setConfirm(null);
+    dispatchTablet({ type: 'confirm.closed' });
   };
 
   const reset = () => {
     conversationId.current = null;
     setExchanges([]);
+    dispatchTablet({ type: 'sleep' });
   };
 
-  return { exchanges, confirm, send, cancel, answerConfirm, reset };
+  const typing = useCallback(() => dispatchTablet({ type: 'typing' }), []);
+
+  return { exchanges, tablet, confirm, send, cancel, answerConfirm, reset, typing };
 }
