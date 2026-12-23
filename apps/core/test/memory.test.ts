@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AgentEvent, Memory, McpServer, McpTool, Trace } from '@ayko/contracts';
 import { withToolHistory } from '../src/domain/conversation/services/toolHistory.js';
 import { fitHistory } from '../src/domain/conversation/services/contextWindow.js';
-import { parseLiveContext, renderHomeContext } from '../src/domain/home/services/homeContext.js';
+import {
+  parseLiveContext,
+  renderHomeContext,
+  renderHomeStates,
+} from '../src/domain/home/services/homeContext.js';
 import { learnableAlias, parseMemoryCommand } from '../src/domain/memory/services/memoryRules.js';
 import { answerOf, requestIdOf, startHarness, type Harness } from './harness.js';
 
@@ -44,6 +48,22 @@ describe('home context', () => {
     expect(text).toContain('Lampe salon');
     expect(text).not.toContain('ruban led');
     expect(text).toContain('1 autres appareils');
+  });
+
+  it('keeps states out of the catalogue, which must not change between requests', () => {
+    const text = renderHomeContext(parseLiveContext(LIVE_CONTEXT), null, 1000, false);
+    expect(text).toContain('- Lampe salon (light)');
+    expect(text).not.toContain(': on');
+  });
+
+  it('sends the state of controlled devices, never sensor values', () => {
+    const devices = [
+      ...parseLiveContext(LIVE_CONTEXT),
+      { names: ['CO2 bureau'], domain: 'sensor', state: '638', area: 'Bureau' },
+    ];
+    const text = renderHomeStates(devices, 1000);
+    expect(text).toContain('- Lampe salon : on');
+    expect(text).not.toContain('638');
   });
 });
 

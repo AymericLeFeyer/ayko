@@ -74,8 +74,40 @@ export function unknownTarget(args: Record<string, unknown>, devices: HomeDevice
   return null;
 }
 
-const describe = (device: HomeDevice) =>
-  `- ${device.names.join(', ')} (${device.domain})${device.state ? ` : ${device.state}` : ''}`;
+const describe = (device: HomeDevice, withState = true) =>
+  `- ${device.names.join(', ')} (${device.domain})${withState && device.state ? ` : ${device.state}` : ''}`;
+
+/** What one switches or sets: their state is worth sending with each request, unlike sensors. */
+const CONTROLLED_DOMAINS = new Set([
+  'light',
+  'switch',
+  'cover',
+  'climate',
+  'fan',
+  'media_player',
+  'lock',
+  'vacuum',
+  'valve',
+  'humidifier',
+  'water_heater',
+]);
+
+/**
+ * States of controlled devices only, for the request itself: sensor values change all the
+ * time and would make every prompt different; the model reads them with the context tool.
+ */
+export function renderHomeStates(devices: HomeDevice[], maxChars: number): string | null {
+  const lines = ['État actuel des appareils pilotables :'];
+  let used = lines[0]!.length;
+  for (const device of devices) {
+    if (!device.state || !CONTROLLED_DOMAINS.has(device.domain)) continue;
+    const text = `- ${device.names[0]} : ${device.state}`;
+    if (used + text.length > maxChars) break;
+    lines.push(text);
+    used += text.length + 1;
+  }
+  return lines.length > 1 ? lines.join('\n') : null;
+}
 
 /**
  * Compact catalogue for the system prompt. The room being spoken from comes first, so
@@ -85,6 +117,7 @@ export function renderHomeContext(
   devices: HomeDevice[],
   roomName: string | null,
   maxChars: number,
+  withStates = true,
 ): string {
   const areas = new Map<string, HomeDevice[]>();
   const ordered = [...devices].sort(
@@ -96,13 +129,16 @@ export function renderHomeContext(
   }
 
   const lines = [
-    "Appareils de la maison. Utilise exactement ces noms, et fie-toi à cette liste pour l'état :",
+    withStates
+      ? "Appareils de la maison. Utilise exactement ces noms, et fie-toi à cette liste pour l'état :"
+      : "Appareils de la maison. Utilise exactement ces noms. Pour la valeur d'un capteur, appelle l'outil de contexte de la maison.",
   ];
   let used = lines[0]?.length ?? 0;
   let dropped = 0;
   for (const [area, members] of areas) {
     for (const [index, device] of members.entries()) {
-      const text = index === 0 ? `${area} :\n${describe(device)}` : describe(device);
+      const line = describe(device, withStates);
+      const text = index === 0 ? `${area} :\n${line}` : line;
       if (used + text.length > maxChars) {
         dropped += 1;
         continue;

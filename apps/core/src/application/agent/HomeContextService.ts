@@ -1,4 +1,8 @@
-import { parseLiveContext, renderHomeContext } from '../../domain/home/services/homeContext.js';
+import {
+  parseLiveContext,
+  renderHomeContext,
+  renderHomeStates,
+} from '../../domain/home/services/homeContext.js';
 import { isContextTool } from '../../domain/mcp/services/toolPolicy.js';
 import type { McpToolRecord } from '../../domain/mcp/repositories/McpRepository.js';
 import type { Logger } from '../../domain/system/Logger.js';
@@ -60,25 +64,38 @@ export class HomeContextService {
     }
   }
 
-  /** Never fails a request: without the list, the model is merely back to guessing. */
+  /**
+   * Never fails a request: without the list, the model is merely back to guessing. `catalogue`
+   * (names, no state) only changes with the devices themselves, so it belongs to the system
+   * prompt; `states` changes all the time and goes with the request.
+   */
   async forPrompt(
     tools: McpToolRecord[],
     roomId: string | null,
     roomName: string | null,
     maxChars: number,
     signal?: AbortSignal,
-  ): Promise<string | null> {
+  ): Promise<{ catalogue: string | null; states: string | null }> {
+    const none = { catalogue: null, states: null };
     const sources = tools.filter((tool) => tool.readOnly && isContextTool(tool));
-    if (sources.length === 0) return null;
+    if (sources.length === 0) return none;
     try {
       const texts = await this.load(sources, roomId, signal);
       const devices = texts.flatMap(parseLiveContext);
-      if (devices.length > 0) return renderHomeContext(devices, roomName, maxChars);
-      return `État de la maison :\n${texts.join('\n').slice(0, maxChars)}`;
+      if (devices.length > 0) {
+        return {
+          catalogue: renderHomeContext(devices, roomName, maxChars, false),
+          states: renderHomeStates(devices, maxChars),
+        };
+      }
+      return {
+        catalogue: null,
+        states: `État de la maison :\n${texts.join('\n').slice(0, maxChars)}`,
+      };
     } catch (error) {
       if (signal?.aborted) throw error;
       this.logger.log('warn', 'agent', `Contexte maison indisponible : ${errorMessage(error)}`);
-      return null;
+      return none;
     }
   }
 }

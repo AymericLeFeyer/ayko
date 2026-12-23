@@ -907,12 +907,13 @@ export class AgentService {
     const memories = await this.memory.recall(recallText, run.roomId, run.signal);
     const live = [
       contextBlock,
-      home,
+      home.states,
       memories.length > 0
         ? `Ce que tu sais sur cette maison :\n${memories.map((item) => `- ${item}`).join('\n')}`
         : null,
     ];
-    return { persona, stable: [rendered.prompt], live, sections: [rendered.prompt, ...live] };
+    const stable = [rendered.prompt, home.catalogue];
+    return { persona, stable, live, sections: [...stable, ...live] };
   }
 
   private async conversationMessages(
