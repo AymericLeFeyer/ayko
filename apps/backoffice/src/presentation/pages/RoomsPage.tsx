@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { Device, HomeWidget, McpTool, Persona, Room, RoomConfig } from '@ayko/contracts';
-import { mcpApi, personaApi, roomApi } from '@/infrastructure/api';
+import type { Device, HomeWidget, McpTool, Room, RoomConfig } from '@ayko/contracts';
+import { mcpApi, roomApi } from '@/infrastructure/api';
 import {
   ConfirmButton,
   EmptyState,
@@ -14,6 +14,7 @@ import {
   Section,
 } from '@/presentation/components/common';
 import { useAction } from '@/presentation/hooks/useAction';
+import { TABLETS_ENABLED } from '@/shared/features';
 import { formatDate } from '@/shared/format';
 import {
   Badge,
@@ -47,12 +48,7 @@ const WIDGETS: Record<HomeWidget, string> = {
 const DEFAULT = '__default';
 const WIDGET_SOURCES: HomeWidget[] = ['calendar', 'weather', 'home_state'];
 
-function RoomDialog(props: {
-  room: Room | null;
-  personas: Persona[];
-  tools: McpTool[];
-  onClose: () => void;
-}) {
+function RoomDialog(props: { room: Room | null; tools: McpTool[]; onClose: () => void }) {
   const { room } = props;
   const [name, setName] = useState(room?.name ?? '');
   const [icon, setIcon] = useState(room?.icon ?? 'home');
@@ -83,22 +79,8 @@ function RoomDialog(props: {
               <Input value={icon} onChange={(event) => setIcon(event.target.value)} />
             </Field>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Persona">
-              <Select
-                value={config.personaId ?? DEFAULT}
-                onValueChange={(value) => patch({ personaId: value === DEFAULT ? null : value })}
-                className="w-full"
-              >
-                <option value={DEFAULT}>Persona par défaut</option>
-                {props.personas.map((persona) => (
-                  <option key={persona.id} value={persona.id}>
-                    {persona.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Thème">
+          {TABLETS_ENABLED && (
+            <Field label="Thème de la tablette">
               <Select
                 value={config.theme ?? 'dark'}
                 onValueChange={(value) => patch({ theme: value as RoomConfig['theme'] })}
@@ -109,27 +91,7 @@ function RoomDialog(props: {
                 <option value="light">Clair</option>
               </Select>
             </Field>
-          </div>
-          <Field group label="Widgets de l'écran d'accueil">
-            <div className="grid grid-cols-2 gap-1">
-              {Object.entries(WIDGETS).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={widgets.includes(key as HomeWidget)}
-                    onCheckedChange={(checked) =>
-                      patch({
-                        widgets:
-                          checked === true
-                            ? [...widgets, key as HomeWidget]
-                            : widgets.filter((item) => item !== key),
-                      })
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </Field>
+          )}
           <Field label="Suggestions" hint="Une par ligne">
             <Textarea
               rows={3}
@@ -139,77 +101,105 @@ function RoomDialog(props: {
               }
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField
-              label="Luminosité de nuit (%)"
-              min={0}
-              value={config.nightBrightness ?? 30}
-              onChange={(value) => patch({ nightBrightness: value ?? 0 })}
-            />
-            <NumberField
-              label="Retour à l'accueil (s)"
-              min={5}
-              value={config.idleTimeoutSeconds ?? 60}
-              onChange={(value) => patch({ idleTimeoutSeconds: value ?? 60 })}
-            />
-            <Field label="Début de la nuit">
-              <Input
-                type="time"
-                value={config.nightStart ?? '22:00'}
-                onChange={(event) => patch({ nightStart: event.target.value })}
-              />
-            </Field>
-            <Field label="Fin de la nuit">
-              <Input
-                type="time"
-                value={config.nightEnd ?? '07:00'}
-                onChange={(event) => patch({ nightEnd: event.target.value })}
-              />
-            </Field>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={config.lightMode ?? false}
-              onCheckedChange={(lightMode) => patch({ lightMode })}
-            />
-            Mode léger, sans effets coûteux
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={config.dashboardMode ?? false}
-              onCheckedChange={(dashboardMode) => patch({ dashboardMode })}
-            />
-            Tableau de bord : afficher l'activité de toute la maison
-          </label>
-          <Field group label="Sources des widgets" hint="Outils en lecture, en mode automatique.">
-            <div className="space-y-2">
-              {WIDGET_SOURCES.map((widget) => (
-                <div key={widget} className="flex items-center justify-between gap-2 text-sm">
-                  {WIDGETS[widget]}
-                  <Select
-                    value={config.widgetTools?.[widget] ?? DEFAULT}
-                    onValueChange={(value) => {
-                      const widgetTools = { ...config.widgetTools };
-                      if (value === DEFAULT) delete widgetTools[widget];
-                      else widgetTools[widget] = value;
-                      patch({ widgetTools });
-                    }}
-                    aria-label={`Source ${WIDGETS[widget]}`}
-                    className="w-56"
-                  >
-                    <option value={DEFAULT}>Aucune</option>
-                    {props.tools
-                      .filter((tool) => tool.readOnly)
-                      .map((tool) => (
-                        <option key={tool.id} value={tool.id}>
-                          {tool.name}
-                        </option>
-                      ))}
-                  </Select>
+          {TABLETS_ENABLED && (
+            <>
+              <Field group label="Widgets de l'écran d'accueil">
+                <div className="grid grid-cols-2 gap-1">
+                  {Object.entries(WIDGETS).map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={widgets.includes(key as HomeWidget)}
+                        onCheckedChange={(checked) =>
+                          patch({
+                            widgets:
+                              checked === true
+                                ? [...widgets, key as HomeWidget]
+                                : widgets.filter((item) => item !== key),
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </Field>
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <NumberField
+                  label="Luminosité de nuit (%)"
+                  min={0}
+                  value={config.nightBrightness ?? 30}
+                  onChange={(value) => patch({ nightBrightness: value ?? 0 })}
+                />
+                <NumberField
+                  label="Retour à l'accueil (s)"
+                  min={5}
+                  value={config.idleTimeoutSeconds ?? 60}
+                  onChange={(value) => patch({ idleTimeoutSeconds: value ?? 60 })}
+                />
+                <Field label="Début de la nuit">
+                  <Input
+                    type="time"
+                    value={config.nightStart ?? '22:00'}
+                    onChange={(event) => patch({ nightStart: event.target.value })}
+                  />
+                </Field>
+                <Field label="Fin de la nuit">
+                  <Input
+                    type="time"
+                    value={config.nightEnd ?? '07:00'}
+                    onChange={(event) => patch({ nightEnd: event.target.value })}
+                  />
+                </Field>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={config.lightMode ?? false}
+                  onCheckedChange={(lightMode) => patch({ lightMode })}
+                />
+                Mode léger, sans effets coûteux
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={config.dashboardMode ?? false}
+                  onCheckedChange={(dashboardMode) => patch({ dashboardMode })}
+                />
+                Tableau de bord : afficher l'activité de toute la maison
+              </label>
+              <Field
+                group
+                label="Sources des widgets"
+                hint="Outils en lecture, en mode automatique."
+              >
+                <div className="space-y-2">
+                  {WIDGET_SOURCES.map((widget) => (
+                    <div key={widget} className="flex items-center justify-between gap-2 text-sm">
+                      {WIDGETS[widget]}
+                      <Select
+                        value={config.widgetTools?.[widget] ?? DEFAULT}
+                        onValueChange={(value) => {
+                          const widgetTools = { ...config.widgetTools };
+                          if (value === DEFAULT) delete widgetTools[widget];
+                          else widgetTools[widget] = value;
+                          patch({ widgetTools });
+                        }}
+                        aria-label={`Source ${WIDGETS[widget]}`}
+                        className="w-56"
+                      >
+                        <option value={DEFAULT}>Aucune</option>
+                        {props.tools
+                          .filter((tool) => tool.readOnly)
+                          .map((tool) => (
+                            <option key={tool.id} value={tool.id}>
+                              {tool.name}
+                            </option>
+                          ))}
+                      </Select>
+                    </div>
+                  ))}
+                </div>
+              </Field>
+            </>
+          )}
         </div>
         <DialogFooter>
           <Button disabled={!name || save.isPending} onClick={() => save.mutate()}>
@@ -360,8 +350,6 @@ function DeviceRow({ device, rooms }: { device: Device; rooms: Room[] }) {
 
 export function RoomsPage() {
   const rooms = useQuery({ queryKey: ['rooms'], queryFn: roomApi.list });
-  const devices = useQuery({ queryKey: ['devices'], queryFn: roomApi.devices });
-  const personas = useQuery({ queryKey: ['personas'], queryFn: personaApi.list });
   const tools = useQuery({ queryKey: ['mcp', 'tools'], queryFn: mcpApi.allTools });
   const [editing, setEditing] = useState<Room | 'new' | null>(null);
   const remove = useAction((id: string) => roomApi.remove(id), {
@@ -371,7 +359,7 @@ export function RoomsPage() {
   return (
     <>
       <PageHeader
-        title="Pièces et tablettes"
+        title={TABLETS_ENABLED ? 'Pièces et tablettes' : 'Pièces'}
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus /> Ajouter une pièce
@@ -383,7 +371,14 @@ export function RoomsPage() {
           query={rooms}
           isEmpty={(data) => data.length === 0}
           empty={
-            <EmptyState title="Aucune pièce" hint="Créez-en une pour y appairer une tablette." />
+            <EmptyState
+              title="Aucune pièce"
+              hint={
+                TABLETS_ENABLED
+                  ? 'Créez-en une pour y appairer une tablette.'
+                  : 'Une pièce donne son contexte et ses raccourcis aux demandes.'
+              }
+            />
           }
         >
           {(data) => (
@@ -392,8 +387,12 @@ export function RoomsPage() {
                 <TableRow>
                   <TableHead>Pièce</TableHead>
                   <TableHead>Identifiant</TableHead>
-                  <TableHead>Tablettes en ligne</TableHead>
-                  <TableHead>Widgets</TableHead>
+                  {TABLETS_ENABLED && (
+                    <>
+                      <TableHead>Tablettes en ligne</TableHead>
+                      <TableHead>Widgets</TableHead>
+                    </>
+                  )}
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -402,19 +401,27 @@ export function RoomsPage() {
                   <TableRow key={room.id}>
                     <TableCell className="font-medium">{room.name}</TableCell>
                     <TableCell>{room.slug}</TableCell>
-                    <TableCell>
-                      {room.onlineCount} / {room.deviceCount}
-                    </TableCell>
-                    <TableCell>
-                      {room.config.widgets.map((item) => WIDGETS[item]).join(', ')}
-                    </TableCell>
+                    {TABLETS_ENABLED && (
+                      <>
+                        <TableCell>
+                          {room.onlineCount} / {room.deviceCount}
+                        </TableCell>
+                        <TableCell>
+                          {room.config.widgets.map((item) => WIDGETS[item]).join(', ')}
+                        </TableCell>
+                      </>
+                    )}
                     <TableCell className="space-x-1 text-right">
                       <Button variant="ghost" size="sm" onClick={() => setEditing(room)}>
                         Modifier
                       </Button>
                       <ConfirmButton
                         title={`Supprimer ${room.name} ?`}
-                        description="Ses tablettes seront détachées et ses raccourcis invalidés."
+                        description={
+                          TABLETS_ENABLED
+                            ? 'Ses tablettes seront détachées et ses raccourcis invalidés.'
+                            : 'Ses raccourcis seront invalidés.'
+                        }
                         confirmLabel="Supprimer"
                         onConfirm={() => remove.mutate(room.id)}
                         trigger={(open) => (
@@ -431,7 +438,23 @@ export function RoomsPage() {
           )}
         </QueryState>
       </Section>
-      <Pairing rooms={rooms.data ?? []} />
+      {TABLETS_ENABLED && <Tablets rooms={rooms.data ?? []} />}
+      {editing && (
+        <RoomDialog
+          room={editing === 'new' ? null : editing}
+          tools={tools.data ?? []}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function Tablets({ rooms }: { rooms: Room[] }) {
+  const devices = useQuery({ queryKey: ['devices'], queryFn: roomApi.devices });
+  return (
+    <>
+      <Pairing rooms={rooms} />
       <Section title="Tablettes">
         <QueryState
           query={devices}
@@ -451,21 +474,13 @@ export function RoomsPage() {
               </TableHeader>
               <TableBody>
                 {data.map((device) => (
-                  <DeviceRow key={device.id} device={device} rooms={rooms.data ?? []} />
+                  <DeviceRow key={device.id} device={device} rooms={rooms} />
                 ))}
               </TableBody>
             </Table>
           )}
         </QueryState>
       </Section>
-      {editing && (
-        <RoomDialog
-          room={editing === 'new' ? null : editing}
-          personas={personas.data ?? []}
-          tools={tools.data ?? []}
-          onClose={() => setEditing(null)}
-        />
-      )}
     </>
   );
 }

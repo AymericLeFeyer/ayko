@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes } from 'react-router';
 import { authApi } from '@/infrastructure/api';
+import { TABLETS_ENABLED } from '@/shared/features';
 import { AppShell } from './components/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { CachePage } from './pages/CachePage';
@@ -14,7 +15,6 @@ import { CamerasPage } from './pages/CamerasPage';
 import { MemoryPage } from './pages/MemoryPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { OllamaPage } from './pages/OllamaPage';
-import { PersonasPage } from './pages/PersonasPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
 import { RoomsPage } from './pages/RoomsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -61,10 +61,9 @@ export function App() {
         <Route path="ollama" element={<OllamaPage />} />
         <Route path="mcp" element={<McpPage />} />
         <Route path="mcp/:id" element={<McpServerPage />} />
-        <Route path="personas" element={<PersonasPage />} />
         <Route path="terrain-de-jeu" element={<PlaygroundPage />} />
         <Route path="conversations" element={<ConversationsPage />} />
-        <Route path="signalements" element={<ReportsPage />} />
+        {TABLETS_ENABLED && <Route path="signalements" element={<ReportsPage />} />}
         <Route path="traces/:id" element={<TracePage />} />
         <Route path="pieces" element={<RoomsPage />} />
         <Route path="cameras" element={<CamerasPage />} />

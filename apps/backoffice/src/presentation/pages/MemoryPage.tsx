@@ -104,7 +104,7 @@ export function MemoryPage() {
   return (
     <>
       <PageHeader
-        title="Souvenirs"
+        title="Mémoire"
         intro="Ce qu'Ayko retient. Dites-lui « souviens-toi que… » ou « oublie que… », ou corrigez ici. Tout reste sur votre serveur."
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>

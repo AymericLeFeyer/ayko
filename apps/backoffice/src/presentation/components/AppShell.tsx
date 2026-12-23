@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   UserRound,
   Bookmark,
-  Brain,
   Camera,
   Cpu,
   Flag,
@@ -29,6 +28,7 @@ import {
 import type { Metrics } from '@ayko/contracts';
 import { authApi, systemApi } from '@/infrastructure/api';
 import { useAdminSocket } from '@/presentation/hooks/useAdminSocket';
+import { TABLETS_ENABLED } from '@/shared/features';
 
 type Kind = Metrics['components'][number]['kind'];
 
@@ -43,7 +43,6 @@ const NAV: NavItem[] = [
   },
   { to: '/journaux', label: 'Journaux', icon: ScrollText, group: 'Supervision', mobile: 'more' },
   { to: '/ollama', label: 'Modèles', icon: Cpu, group: 'Cerveau', mobile: 'more' },
-  { to: '/personas', label: 'Personas', icon: Brain, group: 'Cerveau', mobile: 'more' },
   {
     to: '/terrain-de-jeu',
     label: 'Terrain de jeu',
@@ -58,13 +57,29 @@ const NAV: NavItem[] = [
     icon: MessagesSquare,
     group: 'Cerveau',
   },
-  { to: '/signalements', label: 'Signalements', icon: Flag, group: 'Cerveau', mobile: 'more' },
+  ...(TABLETS_ENABLED
+    ? [
+        {
+          to: '/signalements',
+          label: 'Signalements',
+          icon: Flag,
+          group: 'Cerveau',
+          mobile: 'more',
+        } as NavItem,
+      ]
+    : []),
   { to: '/mcp', label: 'Serveurs MCP', icon: Server, group: 'Maison', mobile: 'more' },
-  { to: '/pieces', label: 'Pièces et tablettes', short: 'Pièces', icon: Sofa, group: 'Maison' },
+  {
+    to: '/pieces',
+    label: TABLETS_ENABLED ? 'Pièces et tablettes' : 'Pièces',
+    short: 'Pièces',
+    icon: Sofa,
+    group: 'Maison',
+  },
   { to: '/cameras', label: 'Caméras', icon: Camera, group: 'Maison', mobile: 'more' },
   { to: '/voix', label: 'Voix', icon: Mic, group: 'Maison', mobile: 'more' },
   { to: '/historique', label: 'Historique', icon: History, group: 'Mémoire', mobile: 'more' },
-  { to: '/souvenirs', label: 'Souvenirs', icon: Bookmark, group: 'Mémoire', mobile: 'more' },
+  { to: '/souvenirs', label: 'Mémoire', icon: Bookmark, group: 'Mémoire', mobile: 'more' },
   { to: '/raccourcis', label: 'Raccourcis', icon: Zap, group: 'Mémoire', mobile: 'more' },
   { to: '/reglages', label: 'Réglages', icon: Settings, bottom: true, mobile: 'more' },
 ];
@@ -73,7 +88,7 @@ const WATCHED: { kind: Kind; label: string }[] = [
   { kind: 'database', label: 'Base' },
   { kind: 'ollama', label: 'Ollama' },
   { kind: 'mcp', label: 'Serveurs MCP' },
-  { kind: 'rooms', label: 'Tablettes' },
+  ...(TABLETS_ENABLED ? [{ kind: 'rooms' as const, label: 'Tablettes' }] : []),
 ];
 
 const TONE_WORD: Record<Tone, string> = {

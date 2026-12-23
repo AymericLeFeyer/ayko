@@ -42,16 +42,27 @@ système. Contrôles de formulaire, dialogues, tableaux et onglets dans `present
 (éléments natifs) ; fournisseur, jetons et coût dans `presentation/components/provider.tsx`. Couleurs de données
 (`--local`, `--cloud`, `--shortcut`) dans `presentation/styles.css`, rien d'autre.
 
-| Route               | Page                | Route         | Page           |
-| ------------------- | ------------------- | ------------- | -------------- |
-| `/`                 | `DashboardPage`     | `/pieces`     | `RoomsPage`    |
-| `/ollama` (Modèles) | `OllamaPage`        | `/voix`       | `VoicePage`    |
-| `/mcp`              | `McpPage`           | `/historique` | `HistoryPage`  |
-| `/mcp/:id`          | `McpServerPage`     | `/raccourcis` | `CachePage`    |
-| `/cameras`          | `CamerasPage`       |               |                |
-| `/personas`         | `PersonasPage`      | `/journaux`   | `LogsPage`     |
-| `/terrain-de-jeu`   | `PlaygroundPage`    | `/reglages`   | `SettingsPage` |
-| `/conversations`    | `ConversationsPage` | `/traces/:id` | `TracePage`    |
+| Route               | Page                | Route                  | Page           |
+| ------------------- | ------------------- | ---------------------- | -------------- |
+| `/`                 | `DashboardPage`     | `/pieces`              | `RoomsPage`    |
+| `/ollama` (Modèles) | `OllamaPage`        | `/voix`                | `VoicePage`    |
+| `/mcp`              | `McpPage`           | `/historique`          | `HistoryPage`  |
+| `/mcp/:id`          | `McpServerPage`     | `/raccourcis`          | `CachePage`    |
+| `/cameras`          | `CamerasPage`       | `/souvenirs` (Mémoire) | `MemoryPage`   |
+| `/terrain-de-jeu`   | `PlaygroundPage`    | `/journaux`            | `LogsPage`     |
+| `/conversations`    | `ConversationsPage` | `/reglages`            | `SettingsPage` |
+| `/traces/:id`       | `TracePage`         |                        |                |
+
+Tablettes en pause : `TABLETS_ENABLED` (`shared/features.ts`, `false`) cache l'appairage, les réglages
+d'écran des pièces, la page `/signalements`, l'état « Tablettes » et la durée de session. Core et
+`apps/display` gardent tout. Une seule personnalité : la persona par défaut s'édite dans Réglages
+(`components/Personality.tsx`), plus de page ni de sélecteur de persona.
+
+Terrain de jeu, « Vue tablette » : l'écran de conversation du display dans un cadre
+(`presentation/tablet/`, copies commentées de `session.ts`, `blockLook.ts`, `registry.tsx`, `Orb`,
+styles sous `.ayko-tablet`). Dessiné en 1280 × 800 (800 × 1280 sous 640 px) puis mis à l'échelle :
+unités `cqw`/`cqh`. `usePlaygroundRun` passe chaque `AgentEvent` au réducteur via `toFrame`. Un tap
+sur une carte envoie `action.text` comme message (pas de `card.action`) ; caméra = carte sans flux.
 
 | Hook               | Rôle                                              |
 | ------------------ | ------------------------------------------------- |
@@ -119,7 +130,7 @@ URL à usage unique (30 s), car un `<img>` n'envoie pas le jeton de la tablette.
 
 Bouton « Signaler » du display → `POST /device/reports` → `ReportService.create(device)` : copie les
 4 dernières traces (prompt, raisonnement, outils) de la dernière conversation de la tablette dans
-`reports`, jamais purgée. Page `/signalements` (`ReportsPage`).
+`reports`, jamais purgée. Page `/signalements` (`ReportsPage`), cachée tant que `TABLETS_ENABLED` vaut `false`.
 
 Pour analyser les N dernières bizarreries : `GET /api/v1/reports?limit=N` avec une clé API, ou le
 JSON de « Télécharger les 10 derniers ». Comparer `prompt`, `toolCalls` et `answer` de chaque trace.

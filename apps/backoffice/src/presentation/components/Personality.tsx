@@ -1,20 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Persona, PersonaFields } from '@ayko/contracts';
 import { personaApi, roomApi } from '@/infrastructure/api';
-import {
-  ConfirmButton,
-  Field,
-  JsonView,
-  PageHeader,
-  Panel,
-  QueryState,
-  Section,
-} from '@/presentation/components/common';
+import { Field, JsonView, QueryState, Section } from '@/presentation/components/common';
 import { useAction } from '@/presentation/hooks/useAction';
 import { formatDate } from '@/shared/format';
-import { Badge, Button, Input, Select, Textarea } from '@/presentation/components/controls';
+import { Button, Input, Select, Textarea } from '@/presentation/components/controls';
 
 const NO_ROOM = '__none';
 const VARIABLES = ['date', 'time', 'room', 'user', 'devices', 'language', 'length', 'address'];
@@ -36,15 +27,7 @@ function Editor({ persona }: { persona: Persona }) {
   });
   const set = (patch: Partial<PersonaFields>) => setDraft((current) => ({ ...current, ...patch }));
   const save = useAction(() => personaApi.update(persona.id, draft), {
-    success: 'Persona enregistrée, les tablettes sont prévenues',
-    invalidate: ['personas'],
-  });
-  const makeDefault = useAction(() => personaApi.setDefault(persona.id), {
-    success: 'Persona active par défaut',
-    invalidate: ['personas'],
-  });
-  const remove = useAction(() => personaApi.remove(persona.id), {
-    success: 'Persona supprimée',
+    success: 'Personnalité enregistrée',
     invalidate: ['personas'],
   });
   const rollback = useAction((version: number) => personaApi.rollback(persona.id, version), {
@@ -103,24 +86,6 @@ function Editor({ persona }: { persona: Persona }) {
           <Button disabled={save.isPending} onClick={() => save.mutate()}>
             Enregistrer
           </Button>
-          {!persona.isDefault && (
-            <>
-              <Button variant="outline" onClick={() => makeDefault.mutate()}>
-                Activer par défaut
-              </Button>
-              <ConfirmButton
-                title={`Supprimer ${persona.name} ?`}
-                description="Ses versions seront supprimées avec elle."
-                confirmLabel="Supprimer"
-                onConfirm={() => remove.mutate()}
-                trigger={(open) => (
-                  <Button variant="ghost" onClick={open}>
-                    Supprimer
-                  </Button>
-                )}
-              />
-            </>
-          )}
         </div>
       </div>
       <div className="min-w-0 space-y-4">
@@ -174,49 +139,23 @@ function Editor({ persona }: { persona: Persona }) {
   );
 }
 
-export function PersonasPage() {
+/**
+ * Ayko has a single personality: the default persona, edited here. Core keeps the persona model
+ * (versions, per-room override) untouched.
+ */
+export function PersonalitySection() {
   const personas = useQuery({ queryKey: ['personas'], queryFn: personaApi.list });
-  const [selected, setSelected] = useState<string | null>(null);
-  const create = useAction(
-    () => personaApi.create({ name: 'Nouvelle persona', systemPrompt: 'Tu es Ayko.' }),
-    { invalidate: ['personas'], onDone: (persona) => setSelected(persona.id) },
-  );
   return (
-    <>
-      <PageHeader
-        title="Personas"
-        intro="La personnalité d'Ayko. Chaque pièce peut avoir la sienne."
-        actions={
-          <Button size="sm" onClick={() => create.mutate()}>
-            <Plus /> Nouvelle persona
-          </Button>
-        }
-      />
+    <Section
+      title="Personnalité d'Ayko"
+      intro="Son nom, son prompt système et sa façon de parler, dans toutes les pièces."
+    >
       <QueryState query={personas}>
         {(data) => {
-          const current = data.find((item) => item.id === selected) ?? data[0];
-          return (
-            <div className="grid gap-6 lg:grid-cols-[13rem_1fr]">
-              <Panel className="h-fit p-1">
-                {data.map((persona) => (
-                  <button
-                    key={persona.id}
-                    onClick={() => setSelected(persona.id)}
-                    aria-current={persona.id === current?.id}
-                    className="hover:bg-panel-2 aria-[current=true]:bg-panel-2 flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left"
-                  >
-                    <span className="truncate">{persona.name}</span>
-                    {persona.isDefault && <Badge variant="secondary">Défaut</Badge>}
-                  </button>
-                ))}
-              </Panel>
-              <Section title={`Version ${current?.version ?? ''}`} className="min-w-0">
-                {current && <Editor key={current.id} persona={current} />}
-              </Section>
-            </div>
-          );
+          const persona = data.find((item) => item.isDefault) ?? data[0];
+          return persona ? <Editor key={persona.id} persona={persona} /> : null;
         }}
       </QueryState>
-    </>
+    </Section>
   );
 }

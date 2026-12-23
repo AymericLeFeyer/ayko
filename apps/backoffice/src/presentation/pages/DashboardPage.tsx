@@ -34,6 +34,7 @@ import {
 } from '@/presentation/components/common';
 import { formatCost, ProviderBadge, providerOf } from '@/presentation/components/provider';
 import { useAction } from '@/presentation/hooks/useAction';
+import { TABLETS_ENABLED } from '@/shared/features';
 import { formatDate, formatMs, formatPercent, formatRate } from '@/shared/format';
 import {
   Badge,
@@ -296,6 +297,12 @@ function Scores({ data }: { data: Metrics }) {
   );
 }
 
+/** Tablets on hold: their health would only ever read « aucun ». */
+const shown = (data: Metrics): Metrics =>
+  TABLETS_ENABLED
+    ? data
+    : { ...data, components: data.components.filter((item) => item.kind !== 'rooms') };
+
 export function DashboardPage() {
   const metrics = useQuery({
     queryKey: ['metrics'],
@@ -307,120 +314,125 @@ export function DashboardPage() {
       <PageHeader title="Tableau de bord" />
       <SetupChecklist />
       <QueryState query={metrics}>
-        {(data) => (
-          <>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-              <HouseScan components={data.components} />
-              <div className="space-y-4">
-                <Brief data={data} />
-                <Scores data={data} />
+        {(all) => {
+          const data = shown(all);
+          return (
+            <>
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                <HouseScan components={data.components} />
+                <div className="space-y-4">
+                  <Brief data={data} />
+                  <Scores data={data} />
+                </div>
               </div>
-            </div>
 
-            <Section title="Composants">
-              <ul className="-mx-4 divide-y divide-line-soft">
-                {data.components.map((component) => (
-                  <li key={component.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
-                    <Light state={LED[component.status]} />
-                    <span className="font-medium">{component.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-muted">
-                      {component.detail}
-                    </span>
-                    {component.host && <HostLoad host={component.host} />}
-                    <span className="num text-sm text-muted">{formatMs(component.latencyMs)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              <VibeStat label="Requêtes 24 h" value={data.requests24h} />
-              <VibeStat label="Erreurs 24 h" value={data.errors24h} />
-              <VibeStat label="Débit moyen" value={formatRate(data.avgTokensPerSecond)} />
-              <VibeStat label="Raccourcis utilisés" value={formatPercent(data.cacheHitRate)} />
-              <VibeStat label="En file d'attente" value={data.queueDepth} />
-            </div>
-
-            <Section title="Requêtes récentes">
-              {data.recentRequests.length === 0 ? (
-                <EmptyState
-                  title="Aucune requête pour l'instant"
-                  action={
-                    <Link className={buttonClass('outline', 'sm')} to="/terrain-de-jeu">
-                      Essayer le terrain de jeu
-                    </Link>
-                  }
-                />
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Demande</TableHead>
-                      <TableHead>Pièce</TableHead>
-                      <TableHead>Modèle</TableHead>
-                      <TableHead>Durée</TableHead>
-                      <TableHead>Débit</TableHead>
-                      <TableHead>Coût</TableHead>
-                      <TableHead>État</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.recentRequests.map((request) => {
-                      const provider = providerOf(request);
-                      return (
-                        <TableRow key={request.requestId}>
-                          <TableCell className="max-w-72 truncate">
-                            <Link className="hover:text-hud" to={`/traces/${request.requestId}`}>
-                              {request.text}
-                            </Link>
-                          </TableCell>
-                          <TableCell>{request.roomName ?? '–'}</TableCell>
-                          <TableCell>
-                            <span className="flex items-center gap-2">
-                              {provider && <ProviderBadge provider={provider} />}
-                              <span className="max-w-40 truncate text-xs text-muted">
-                                {request.cacheHit ? '' : (request.model ?? '')}
-                              </span>
-                            </span>
-                          </TableCell>
-                          <TableCell className="num">{formatMs(request.durationMs)}</TableCell>
-                          <TableCell className="num">
-                            {formatRate(request.tokensPerSecond)}
-                          </TableCell>
-                          <TableCell className="num">
-                            {formatCost(request.costUsd, provider)}
-                          </TableCell>
-                          <TableCell>
-                            {request.cacheHit ? (
-                              <Badge variant="good">Raccourci</Badge>
-                            ) : (
-                              <RequestStatus status={request.status} />
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </Section>
-
-            {data.recentErrors.length > 0 && (
-              <Section title="Erreurs récentes">
+              <Section title="Composants">
                 <ul className="-mx-4 divide-y divide-line-soft">
-                  {data.recentErrors.map((error) => (
-                    <li key={error.id} className="px-4 py-2 text-sm">
-                      <span className="text-muted">
-                        {formatDate(error.ts)}, {error.component} :
-                      </span>{' '}
-                      {error.message}
+                  {data.components.map((component) => (
+                    <li key={component.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                      <Light state={LED[component.status]} />
+                      <span className="font-medium">{component.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-muted">
+                        {component.detail}
+                      </span>
+                      {component.host && <HostLoad host={component.host} />}
+                      <span className="num text-sm text-muted">
+                        {formatMs(component.latencyMs)}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </Section>
-            )}
-          </>
-        )}
+
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                <VibeStat label="Requêtes 24 h" value={data.requests24h} />
+                <VibeStat label="Erreurs 24 h" value={data.errors24h} />
+                <VibeStat label="Débit moyen" value={formatRate(data.avgTokensPerSecond)} />
+                <VibeStat label="Raccourcis utilisés" value={formatPercent(data.cacheHitRate)} />
+                <VibeStat label="En file d'attente" value={data.queueDepth} />
+              </div>
+
+              <Section title="Requêtes récentes">
+                {data.recentRequests.length === 0 ? (
+                  <EmptyState
+                    title="Aucune requête pour l'instant"
+                    action={
+                      <Link className={buttonClass('outline', 'sm')} to="/terrain-de-jeu">
+                        Essayer le terrain de jeu
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Demande</TableHead>
+                        <TableHead>Pièce</TableHead>
+                        <TableHead>Modèle</TableHead>
+                        <TableHead>Durée</TableHead>
+                        <TableHead>Débit</TableHead>
+                        <TableHead>Coût</TableHead>
+                        <TableHead>État</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.recentRequests.map((request) => {
+                        const provider = providerOf(request);
+                        return (
+                          <TableRow key={request.requestId}>
+                            <TableCell className="max-w-72 truncate">
+                              <Link className="hover:text-hud" to={`/traces/${request.requestId}`}>
+                                {request.text}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{request.roomName ?? '–'}</TableCell>
+                            <TableCell>
+                              <span className="flex items-center gap-2">
+                                {provider && <ProviderBadge provider={provider} />}
+                                <span className="max-w-40 truncate text-xs text-muted">
+                                  {request.cacheHit ? '' : (request.model ?? '')}
+                                </span>
+                              </span>
+                            </TableCell>
+                            <TableCell className="num">{formatMs(request.durationMs)}</TableCell>
+                            <TableCell className="num">
+                              {formatRate(request.tokensPerSecond)}
+                            </TableCell>
+                            <TableCell className="num">
+                              {formatCost(request.costUsd, provider)}
+                            </TableCell>
+                            <TableCell>
+                              {request.cacheHit ? (
+                                <Badge variant="good">Raccourci</Badge>
+                              ) : (
+                                <RequestStatus status={request.status} />
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                )}
+              </Section>
+
+              {data.recentErrors.length > 0 && (
+                <Section title="Erreurs récentes">
+                  <ul className="-mx-4 divide-y divide-line-soft">
+                    {data.recentErrors.map((error) => (
+                      <li key={error.id} className="px-4 py-2 text-sm">
+                        <span className="text-muted">
+                          {formatDate(error.ts)}, {error.component} :
+                        </span>{' '}
+                        {error.message}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+            </>
+          );
+        }}
       </QueryState>
     </>
   );

@@ -14,7 +14,9 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
+import { PersonalitySection } from '@/presentation/components/Personality';
 import { useAction } from '@/presentation/hooks/useAction';
+import { TABLETS_ENABLED } from '@/shared/features';
 import { downloadFile, formatDate } from '@/shared/format';
 import {
   Button,
@@ -94,13 +96,15 @@ function General() {
                   value={draft.agent.toolResultMaxChars}
                   onChange={(value) => agent({ toolResultMaxChars: value ?? 4000 })}
                 />
-                <NumberField
-                  label="Durée d'une session de tablette (min)"
-                  hint="Une pièce reprend sa conversation dans ce délai"
-                  min={1}
-                  value={draft.agent.sessionMinutes}
-                  onChange={(value) => agent({ sessionMinutes: value ?? 30 })}
-                />
+                {TABLETS_ENABLED && (
+                  <NumberField
+                    label="Durée d'une session de tablette (min)"
+                    hint="Une pièce reprend sa conversation dans ce délai"
+                    min={1}
+                    value={draft.agent.sessionMinutes}
+                    onChange={(value) => agent({ sessionMinutes: value ?? 30 })}
+                  />
+                )}
                 <NumberField
                   label="Taille de la liste d'appareils"
                   hint="En caractères, envoyée avec chaque demande"
@@ -405,6 +409,7 @@ export function SettingsPage() {
           <Section title="Affichage" intro="Système suit le réglage clair ou sombre de l'appareil.">
             <ThemePicker />
           </Section>
+          <PersonalitySection />
           <General />
         </TabsContent>
         <TabsContent value="security">

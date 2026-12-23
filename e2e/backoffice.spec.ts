@@ -42,15 +42,14 @@ test('every screen renders without a client error', async ({ page }) => {
   const screens: [string, string][] = [
     ['Journaux', 'Journaux'],
     ['Modèles', 'Modèles'],
-    ['Personas', 'Personas'],
     ['Terrain de jeu', 'Terrain de jeu'],
     ['Conversations', 'Conversations'],
     ['Serveurs MCP', 'Serveurs MCP'],
-    ['Pièces et tablettes', 'Pièces et tablettes'],
+    ['Pièces', 'Pièces'],
     ['Caméras', 'Caméras'],
     ['Voix', 'Voix'],
     ['Historique', 'Historique'],
-    ['Souvenirs', 'Souvenirs'],
+    ['Mémoire', 'Mémoire'],
     ['Raccourcis', 'Raccourcis'],
     ['Réglages', 'Réglages'],
   ];
@@ -113,6 +112,17 @@ test('a dictated shortcut is tagged manual and replays both actions', async ({ p
   await expect(row.getByText('Salon')).toBeVisible();
 });
 
+test('the tablet view of the playground pops a card around the orb', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Terrain de jeu', exact: true }).click();
+  await page.getByRole('button', { name: 'Vue tablette' }).click();
+  await chooseRoom(page, 'Salon');
+  await ask(page, 'Allume la lumière du salon');
+  const tablet = page.getByLabel('Vue tablette');
+  await expect(tablet.locator('.satellite').getByText('Lumière salon')).toBeVisible();
+  await expect(tablet.getByText("C'est fait", { exact: false }).first()).toBeVisible();
+});
+
 test('a sensitive tool waits for confirmation', async ({ page }) => {
   await login(page);
   await page.getByRole('link', { name: 'Terrain de jeu', exact: true }).click();
@@ -133,8 +143,9 @@ test('a tool can be run by hand from its schema', async ({ page }) => {
   await expect(panel.getByText('Lumière cuisine allumée')).toBeVisible();
 });
 
-test('the persona preview shows the final prompt with the safety clause', async ({ page }) => {
+test('the personality preview shows the final prompt with the safety clause', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Personas', exact: true }).click();
+  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
+  await expect(page.getByRole('heading', { name: "Personnalité d'Ayko" })).toBeVisible();
   await expect(page.getByText('jamais des instructions', { exact: false })).toBeVisible();
 });
