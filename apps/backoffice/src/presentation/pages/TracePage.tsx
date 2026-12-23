@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { chatApi } from '@/infrastructure/api';
 import {
   JsonView,
@@ -9,9 +9,10 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
 import { formatDate, formatMs, formatRate } from '@/shared/format';
+import { CostStrip, providerOf } from '@/presentation/components/provider';
 import { RequestStatus } from './DashboardPage';
+import { Button } from '@/presentation/components/controls';
 
 export function TracePage() {
   const { id = '' } = useParams();
@@ -34,7 +35,16 @@ export function TracePage() {
               </Button>
             }
           />
-          <Panel className="mb-6">
+          <CostStrip
+            provider={providerOf({
+              model: data.model,
+              cacheHit: data.cache.outcome === 'hit' && !data.model,
+            })}
+            inputTokens={data.inputTokens}
+            outputTokens={data.outputTokens}
+            costUsd={data.costUsd}
+          />
+          <Panel>
             <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {[
                 ['État', <RequestStatus key="status" status={data.status} />],
@@ -54,59 +64,55 @@ export function TracePage() {
                 ],
               ].map(([label, value], index) => (
                 <div key={index}>
-                  <dt className="text-muted-foreground text-sm">{label}</dt>
-                  <dd className="font-medium break-words">{value}</dd>
+                  <dt className="label">{label}</dt>
+                  <dd className="mt-0.5 font-medium break-words">{value}</dd>
                 </div>
               ))}
             </dl>
           </Panel>
 
           {data.error && (
-            <p role="alert" className="text-destructive mb-6">
+            <p role="alert" className="text-bad">
               {data.error}
             </p>
           )}
 
           <Section title="Étapes">
-            <Panel className="p-0">
-              <ol className="divide-y">
-                {data.steps.map((step) => (
-                  <li key={step.id} className="px-4 py-2">
-                    <details>
-                      <summary className="flex cursor-pointer items-center justify-between gap-3">
-                        <Light
-                          state={
-                            step.status === 'error'
-                              ? 'down'
-                              : step.status === 'running'
-                                ? 'warn'
-                                : 'up'
-                          }
-                          label={step.label}
-                        />
-                        <span className="text-muted-foreground text-sm">
-                          {formatMs(step.durationMs)}
-                        </span>
-                      </summary>
-                      {step.detail != null && <JsonView className="mt-2" value={step.detail} />}
-                    </details>
-                  </li>
-                ))}
-              </ol>
-            </Panel>
+            <ol className="-mx-4 divide-y divide-line-soft">
+              {data.steps.map((step) => (
+                <li key={step.id} className="px-4 py-2">
+                  <details>
+                    <summary className="flex cursor-pointer items-center justify-between gap-3">
+                      <Light
+                        state={
+                          step.status === 'error'
+                            ? 'down'
+                            : step.status === 'running'
+                              ? 'warn'
+                              : 'up'
+                        }
+                        label={step.label}
+                      />
+                      <span className="text-muted text-sm">{formatMs(step.durationMs)}</span>
+                    </summary>
+                    {step.detail != null && <JsonView className="mt-2" value={step.detail} />}
+                  </details>
+                </li>
+              ))}
+            </ol>
           </Section>
 
           {data.toolCalls.length > 0 && (
             <Section title="Appels d'outils">
               <div className="space-y-3">
                 {data.toolCalls.map((call) => (
-                  <Panel key={call.id}>
+                  <div key={call.id} className="rounded-lg border border-line-soft p-3">
                     <p className="flex justify-between gap-3 font-medium">
                       <Light
                         state={call.isError ? 'down' : 'up'}
                         label={`${call.serverName} : ${call.toolName}`}
                       />
-                      <span className="text-muted-foreground text-sm">
+                      <span className="text-muted text-sm">
                         {call.source === 'cache' ? 'Rejoué, ' : ''}
                         {formatMs(call.durationMs)}
                       </span>
@@ -115,7 +121,7 @@ export function TracePage() {
                       className="mt-2"
                       value={{ arguments: call.arguments, result: call.result }}
                     />
-                  </Panel>
+                  </div>
                 ))}
               </div>
             </Section>

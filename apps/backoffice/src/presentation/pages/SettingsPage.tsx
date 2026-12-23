@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ThemePicker } from 'vibe-design';
 import type { AgentSettings, ApiKeyCreated, LogLevel, SystemSettings } from '@ayko/contracts';
 import { authApi, systemApi } from '@/infrastructure/api';
 import {
@@ -13,28 +14,25 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
-import { Input } from '@/presentation/components/ui/input';
+import { useAction } from '@/presentation/hooks/useAction';
+import { downloadFile, formatDate } from '@/shared/format';
 import {
+  Button,
+  Checkbox,
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { useAction } from '@/presentation/hooks/useAction';
-import { downloadFile, formatDate } from '@/shared/format';
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/presentation/components/controls';
 
 function General() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: systemApi.settings });
@@ -137,17 +135,13 @@ function General() {
                   <Select
                     value={draft.logLevel}
                     onValueChange={(value) => patch({ logLevel: value as LogLevel })}
+                    className="w-full"
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['debug', 'info', 'warn', 'error'].map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {level}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
+                    {['debug', 'info', 'warn', 'error'].map((level) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
                   </Select>
                 </Field>
                 <Field label="Nom de l'occupant" hint="Variable {{user}} du prompt">
@@ -401,13 +395,16 @@ export function SettingsPage() {
     <>
       <PageHeader title="Réglages" />
       <Tabs defaultValue="general">
-        <TabsList className="mb-4">
+        <TabsList>
           <TabsTrigger value="general">Général</TabsTrigger>
           <TabsTrigger value="security">Sécurité</TabsTrigger>
           <TabsTrigger value="backup">Sauvegarde</TabsTrigger>
           <TabsTrigger value="audit">Audit</TabsTrigger>
         </TabsList>
         <TabsContent value="general">
+          <Section title="Affichage" intro="Système suit le réglage clair ou sombre de l'appareil.">
+            <ThemePicker />
+          </Section>
           <General />
         </TabsContent>
         <TabsContent value="security">

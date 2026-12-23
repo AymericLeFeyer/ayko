@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router';
 import { authApi } from '@/infrastructure/api';
 import { AppShell } from './components/AppShell';
 import { LoginPage } from './pages/LoginPage';
@@ -32,7 +32,7 @@ export function App() {
       <main className="grid min-h-dvh place-items-center p-4 text-center">
         <div role="alert">
           <h1 className="text-2xl font-semibold">Ayko Core ne répond pas</h1>
-          <p className="text-muted-foreground mt-1">{status.error.message}</p>
+          <p className="text-muted mt-1">{status.error.message}</p>
         </div>
       </main>
     );

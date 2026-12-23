@@ -1,20 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import type { LogLevel } from '@ayko/contracts';
 import { systemApi } from '@/infrastructure/api';
 import { EmptyState, PageHeader } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
 import { formatDate } from '@/shared/format';
+import { Badge, Button, Input, Select } from '@/presentation/components/controls';
 
 const ALL = '__all';
 const LEVELS: LogLevel[] = ['debug', 'info', 'warn', 'error'];
@@ -44,18 +35,13 @@ export function LogsPage() {
         intro="Mis à jour en direct. La rétention se règle dans Réglages."
       />
       <div className="mb-4 flex flex-wrap gap-2">
-        <Select value={level} onValueChange={setLevel}>
-          <SelectTrigger aria-label="Niveau" className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Tous les niveaux</SelectItem>
-            {LEVELS.map((value) => (
-              <SelectItem key={value} value={value}>
-                {value}
-              </SelectItem>
-            ))}
-          </SelectContent>
+        <Select value={level} onValueChange={setLevel} aria-label="Niveau" className="w-36">
+          <option value={ALL}>Tous les niveaux</option>
+          {LEVELS.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
         </Select>
         <Input
           aria-label="Composant"
@@ -83,16 +69,14 @@ export function LogsPage() {
       {!logs.isPending && items.length === 0 ? (
         <EmptyState title="Aucun journal pour ces filtres" />
       ) : (
-        <ul className="bg-card divide-y rounded-md border text-sm">
+        <ul className="bg-panel divide-y rounded-md border text-sm">
           {items.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
-              <span className="text-muted-foreground whitespace-nowrap">
-                {formatDate(entry.ts)}
-              </span>
+              <span className="text-muted whitespace-nowrap">{formatDate(entry.ts)}</span>
               <Badge variant={entry.level === 'error' ? 'destructive' : 'outline'}>
                 {entry.level}
               </Badge>
-              <span className="text-muted-foreground">{entry.component}</span>
+              <span className="text-muted">{entry.component}</span>
               <span className="min-w-0 flex-1 break-words">{entry.message}</span>
               {entry.requestId && (
                 <Link className="hover:underline" to={`/traces/${entry.requestId}`}>

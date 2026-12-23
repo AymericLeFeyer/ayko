@@ -15,37 +15,32 @@ import {
   Section,
   Stat,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatDate, formatMs, formatPercent } from '@/shared/format';
 import {
+  Badge,
+  Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import { Input } from '@/presentation/components/ui/input';
-import {
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatDate, formatMs, formatPercent } from '@/shared/format';
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from '@/presentation/components/controls';
 
 const STATUS: Record<CacheStatus, string> = {
   active: 'Actif',
@@ -91,7 +86,7 @@ function EntryDialog({ entry, onClose }: { entry: CacheEntry; onClose: () => voi
         <DialogHeader>
           <DialogTitle>{entry.sampleText}</DialogTitle>
         </DialogHeader>
-        <p className="text-muted-foreground text-sm">Forme normalisée : {entry.normalizedText}</p>
+        <p className="text-muted text-sm">Forme normalisée : {entry.normalizedText}</p>
         <div className="space-y-3">
           <Field label="Phrases équivalentes" hint="Une par ligne">
             <Textarea
@@ -118,21 +113,20 @@ function EntryDialog({ entry, onClose }: { entry: CacheEntry; onClose: () => voi
               aria-invalid={callsError}
               onChange={(event) => setCalls(event.target.value)}
             />
-            {callsError && <p className="text-destructive text-sm">JSON invalide.</p>}
+            {callsError && <p className="text-bad text-sm">JSON invalide.</p>}
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Statut">
-              <Select value={status} onValueChange={(value) => setStatus(value as CacheStatus)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(STATUS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+              <Select
+                value={status}
+                onValueChange={(value) => setStatus(value as CacheStatus)}
+                className="w-full"
+              >
+                {Object.entries(STATUS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </Select>
             </Field>
             <NumberField label="Durée de vie (s)" value={ttl} min={1} onChange={setTtl} />
@@ -181,31 +175,21 @@ function Entries() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <Select value={roomId} onValueChange={setRoomId}>
-          <SelectTrigger aria-label="Pièce" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Toutes les pièces</SelectItem>
-            {rooms.data?.map((room) => (
-              <SelectItem key={room.id} value={room.id}>
-                {room.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
+        <Select value={roomId} onValueChange={setRoomId} aria-label="Pièce" className="w-44">
+          <option value={ALL}>Toutes les pièces</option>
+          {rooms.data?.map((room) => (
+            <option key={room.id} value={room.id}>
+              {room.name}
+            </option>
+          ))}
         </Select>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger aria-label="Statut" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Tous les statuts</SelectItem>
-            {Object.entries(STATUS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+        <Select value={status} onValueChange={setStatus} aria-label="Statut" className="w-44">
+          <option value={ALL}>Tous les statuts</option>
+          {Object.entries(STATUS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </Select>
       </div>
       <QueryState
@@ -370,7 +354,7 @@ function SettingsForm() {
                 ))}
               </div>
             </Field>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted text-sm">
               Les interrupteurs par outil se trouvent sur la page de chaque serveur MCP.
             </p>
             <Button disabled={save.isPending} onClick={() => save.mutate(draft)}>
@@ -408,18 +392,13 @@ function ClearSection() {
     options: { id: string; name: string }[],
   ) => (
     <Field label={label}>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-48">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>Tous</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={option.id} value={option.id}>
-              {option.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
+      <Select value={value} onValueChange={onChange} className="w-48">
+        <option value={ALL}>Tous</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
       </Select>
     </Field>
   );

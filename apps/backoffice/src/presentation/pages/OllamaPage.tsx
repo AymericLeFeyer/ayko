@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { StatusDot } from 'vibe-design';
 import type { ModelRole, ModelTestEvent, OllamaEndpoint, OllamaModel } from '@ayko/contracts';
-import { ollamaApi } from '@/infrastructure/api';
+import { anthropicApi, ollamaApi } from '@/infrastructure/api';
 import {
   ConfirmButton,
   EmptyState,
@@ -19,48 +20,48 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
+import { isCloudModel, ProviderBadge } from '@/presentation/components/provider';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatBytes, formatDate, formatMs, formatRate } from '@/shared/format';
 import {
+  Badge,
+  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import { Input } from '@/presentation/components/ui/input';
-import { Progress } from '@/presentation/components/ui/progress';
-import {
+  Input,
+  Progress,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatBytes, formatDate, formatMs, formatRate } from '@/shared/format';
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from '@/presentation/components/controls';
 
 export function OllamaPage() {
   const endpoints = useQuery({ queryKey: ['ollama', 'endpoints'], queryFn: ollamaApi.endpoints });
   if (endpoints.isPending) return null;
   return (
     <>
-      <PageHeader title="Ollama" intro="Serveurs Ollama, modèles et rôles confiés à chacun." />
+      <PageHeader
+        title="Modèles"
+        intro="Ollama en local, Claude dans le cloud, et le rôle confié à chaque modèle."
+      />
       {/* Nothing else works without a server, so a fresh install starts on that tab. */}
       <Tabs defaultValue={endpoints.data?.length ? 'models' : 'endpoints'}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="endpoints">Endpoints</TabsTrigger>
+        <TabsList>
+          <TabsTrigger value="endpoints">Ollama</TabsTrigger>
+          <TabsTrigger value="claude">Claude</TabsTrigger>
           <TabsTrigger value="models">Modèles</TabsTrigger>
           <TabsTrigger value="roles">Rôles</TabsTrigger>
           <TabsTrigger value="test">Test de modèle</TabsTrigger>
@@ -74,6 +75,9 @@ export function OllamaPage() {
         <TabsContent value="endpoints">
           <Endpoints />
         </TabsContent>
+        <TabsContent value="claude">
+          <Claude />
+        </TabsContent>
         <TabsContent value="test">
           <ModelTest />
         </TabsContent>
@@ -83,6 +87,143 @@ export function OllamaPage() {
 }
 
 const useModels = () => useQuery({ queryKey: ['ollama', 'models'], queryFn: ollamaApi.models });
+
+const usd = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Claude through an Anthropic API key: state, key, test and price list. */
+function Claude() {
+  const status = useQuery({ queryKey: ['ollama', 'anthropic'], queryFn: anthropicApi.status });
+  const [key, setKey] = useState('');
+  const save = useAction((apiKey: string | null) => anthropicApi.saveKey(apiKey), {
+    invalidate: ['ollama', 'metrics'],
+    onDone: (result) => {
+      setKey('');
+      toast.success(result.configured ? 'Clé Claude enregistrée' : 'Clé Claude retirée');
+    },
+  });
+  const test = useAction(() => anthropicApi.test(), {
+    onDone: (result) => {
+      if (result.ok) toast.success(`Claude répond, ${formatMs(result.latencyMs)}`);
+      else toast.error(`Échec : ${result.error}`);
+    },
+  });
+  return (
+    <QueryState query={status}>
+      {(data) => {
+        const fromEnv = data.source === 'env';
+        return (
+          <>
+            <Section
+              title="Claude (Anthropic)"
+              intro="Les modèles Claude se rangent à côté de ceux d'Ollama : rôles et terrain de jeu les proposent dès que la clé est posée."
+              actions={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!data.configured || test.isPending}
+                  onClick={() => test.mutate()}
+                >
+                  {test.isPending ? 'Test…' : 'Tester'}
+                </Button>
+              }
+            >
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <StatusDot tone={data.configured ? 'good' : 'none'} />
+                    {data.configured ? 'Configurée' : 'Non configurée'}
+                  </span>
+                  {data.configured && (
+                    <Badge variant="secondary">
+                      {fromEnv ? 'Clé posée sur le serveur' : 'Clé enregistrée ici, chiffrée'}
+                    </Badge>
+                  )}
+                </div>
+                {fromEnv ? (
+                  <p className="text-sm text-muted">
+                    La clé vient de la variable ANTHROPIC_API_KEY du serveur : elle ne se change pas
+                    d'ici.
+                  </p>
+                ) : (
+                  <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      save.mutate(key.trim());
+                    }}
+                  >
+                    <Field
+                      label="Clé API Anthropic"
+                      hint="Jamais réaffichée : elle part chiffrée dans le coffre du Core."
+                      className="min-w-64 flex-1"
+                    >
+                      <Input
+                        type="password"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={data.configured ? '•••••••• (remplacer)' : 'sk-ant-…'}
+                        value={key}
+                        onChange={(event) => setKey(event.target.value)}
+                      />
+                    </Field>
+                    <div className="flex gap-2 pb-5">
+                      <Button type="submit" disabled={key.trim().length < 20 || save.isPending}>
+                        Enregistrer
+                      </Button>
+                      {data.configured && (
+                        <ConfirmButton
+                          title="Retirer la clé Claude ?"
+                          description="Les rôles confiés à un modèle Claude ne répondront plus."
+                          confirmLabel="Retirer"
+                          onConfirm={() => save.mutate(null)}
+                          trigger={(open) => (
+                            <Button type="button" variant="destructive" onClick={open}>
+                              Retirer
+                            </Button>
+                          )}
+                        />
+                      )}
+                    </div>
+                  </form>
+                )}
+              </div>
+            </Section>
+            <Section title="Tarifs" intro="En dollars par million de jetons.">
+              {data.models.length === 0 ? (
+                <EmptyState title="Aucun modèle Claude annoncé" />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Modèle</TableHead>
+                      <TableHead>Nom</TableHead>
+                      <TableHead className="text-right">Entrée $/M</TableHead>
+                      <TableHead className="text-right">Sortie $/M</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.models.map((model) => (
+                      <TableRow key={model.name}>
+                        <TableCell className="font-medium">{model.label}</TableCell>
+                        <TableCell className="font-mono text-xs text-muted">{model.name}</TableCell>
+                        <TableCell className="num text-right">
+                          {usd.format(model.inputPrice)} $
+                        </TableCell>
+                        <TableCell className="num text-right">
+                          {usd.format(model.outputPrice)} $
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </Section>
+          </>
+        );
+      }}
+    </QueryState>
+  );
+}
 
 function Models() {
   const models = useModels();
@@ -100,7 +241,10 @@ function Models() {
   return (
     <>
       <Pull />
-      <Section title="Modèles installés">
+      <Section
+        title="Modèles disponibles"
+        intro="Local : installé sur Ollama. Cloud : Claude, facturé au jeton."
+      >
         <QueryState
           query={models}
           isEmpty={(data) => data.length === 0}
@@ -111,6 +255,7 @@ function Models() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Modèle</TableHead>
+                  <TableHead>Où</TableHead>
                   <TableHead>Taille</TableHead>
                   <TableHead>Modifié</TableHead>
                   <TableHead>Capacités</TableHead>
@@ -118,36 +263,57 @@ function Models() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map((model) => (
-                  <TableRow key={model.name}>
-                    <TableCell>
-                      <button
-                        className="font-medium hover:underline"
-                        onClick={() => setDetail(model.name)}
-                      >
-                        {model.name}
-                      </button>
-                    </TableCell>
-                    <TableCell>{formatBytes(model.sizeBytes)}</TableCell>
-                    <TableCell>{formatDate(model.modifiedAt)}</TableCell>
-                    <TableCell className="space-x-1">
-                      <Capabilities model={model} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ConfirmButton
-                        title={`Supprimer ${model.name} ?`}
-                        description="Le modèle devra être retéléchargé pour être réutilisé."
-                        confirmLabel="Supprimer"
-                        onConfirm={() => remove.mutate(model.name)}
-                        trigger={(open) => (
-                          <Button variant="ghost" size="icon" aria-label="Supprimer" onClick={open}>
-                            <Trash2 />
-                          </Button>
+                {data.map((model) => {
+                  const cloud = isCloudModel(model.name, model.family);
+                  return (
+                    <TableRow key={model.name}>
+                      <TableCell>
+                        {cloud ? (
+                          <span className="font-medium">{model.name}</span>
+                        ) : (
+                          <button
+                            className="font-medium hover:text-hud"
+                            onClick={() => setDetail(model.name)}
+                          >
+                            {model.name}
+                          </button>
                         )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell>
+                        <ProviderBadge provider={cloud ? 'anthropic' : 'ollama'} />
+                      </TableCell>
+                      <TableCell className="num">
+                        {cloud ? 'Cloud' : formatBytes(model.sizeBytes)}
+                      </TableCell>
+                      <TableCell>{cloud ? '–' : formatDate(model.modifiedAt)}</TableCell>
+                      <TableCell>
+                        <span className="flex flex-wrap gap-1">
+                          <Capabilities model={model} />
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {!cloud && (
+                          <ConfirmButton
+                            title={`Supprimer ${model.name} ?`}
+                            description="Le modèle devra être retéléchargé pour être réutilisé."
+                            confirmLabel="Supprimer"
+                            onConfirm={() => remove.mutate(model.name)}
+                            trigger={(open) => (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Supprimer"
+                                onClick={open}
+                              >
+                                <Trash2 />
+                              </Button>
+                            )}
+                          />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
@@ -160,22 +326,39 @@ function Models() {
           empty={<EmptyState title="Aucun modèle chargé" />}
         >
           {(data) => (
-            <Panel className="p-0">
-              <ul className="divide-y">
-                {data.map((model) => (
-                  <li key={model.name} className="flex justify-between gap-3 px-4 py-2">
-                    <span className="font-medium">{model.name}</span>
-                    <span className="text-muted-foreground text-sm">
-                      {formatBytes(model.sizeBytes)}, déchargé {formatDate(model.expiresAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
+            <ul className="-mx-4 divide-y divide-line-soft">
+              {data.map((model) => (
+                <li key={model.name} className="flex justify-between gap-3 px-4 py-2">
+                  <span className="font-medium">{model.name}</span>
+                  <span className="text-sm text-muted">
+                    {formatBytes(model.sizeBytes)}, déchargé {formatDate(model.expiresAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </QueryState>
       </Section>
       {detail && <ModelDetail name={detail} onClose={() => setDetail(null)} />}
+    </>
+  );
+}
+
+/** Local models first, then the Claude ones, each in its group. */
+export function ModelOptions({ models }: { models: OllamaModel[] | undefined }) {
+  const local = models?.filter((model) => !isCloudModel(model.name, model.family)) ?? [];
+  const cloud = models?.filter((model) => isCloudModel(model.name, model.family)) ?? [];
+  const options = (list: OllamaModel[]) =>
+    list.map((model) => (
+      <option key={model.name} value={model.name}>
+        {model.name}
+      </option>
+    ));
+  if (!cloud.length) return <>{options(local)}</>;
+  return (
+    <>
+      <optgroup label="Local (Ollama)">{options(local)}</optgroup>
+      <optgroup label="Cloud (Claude)">{options(cloud)}</optgroup>
     </>
   );
 }
@@ -274,7 +457,7 @@ function Pull() {
       {progress && (
         <div className="mt-3 max-w-sm space-y-1" aria-live="polite">
           <Progress value={progress.percent ?? 0} />
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted">
             {progress.status}
             {progress.percent !== null && `, ${Math.round(progress.percent)} %`}
           </p>
@@ -316,32 +499,27 @@ function Roles() {
   return (
     <QueryState query={roles}>
       {() => (
-        <>
+        <div className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
             {draft?.map((role, index) => (
               <Panel key={role.role} className="space-y-3">
                 <div>
-                  <h3 className="font-semibold">{ROLE_LABELS[role.role].title}</h3>
-                  <p className="text-muted-foreground text-sm">{ROLE_LABELS[role.role].hint}</p>
+                  <h3 className="flex items-center gap-2 font-semibold">
+                    {ROLE_LABELS[role.role].title}
+                    {role.model && (
+                      <ProviderBadge provider={isCloudModel(role.model) ? 'anthropic' : 'ollama'} />
+                    )}
+                  </h3>
+                  <p className="text-sm text-muted">{ROLE_LABELS[role.role].hint}</p>
                 </div>
                 <Select
                   value={role.model ?? NONE}
                   onValueChange={(value) => patch(index, { model: value === NONE ? null : value })}
+                  aria-label={`Modèle ${ROLE_LABELS[role.role].title}`}
+                  className="w-full"
                 >
-                  <SelectTrigger
-                    aria-label={`Modèle ${ROLE_LABELS[role.role].title}`}
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>Aucun</SelectItem>
-                    {models.data?.map((model) => (
-                      <SelectItem key={model.name} value={model.name}>
-                        {model.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                  <option value={NONE}>Aucun</option>
+                  <ModelOptions models={models.data} />
                 </Select>
                 <div className="grid grid-cols-2 gap-3">
                   <NumberField
@@ -388,14 +566,10 @@ function Roles() {
               </Panel>
             ))}
           </div>
-          <Button
-            className="mt-4"
-            disabled={save.isPending}
-            onClick={() => draft && save.mutate(draft)}
-          >
+          <Button disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>
             Enregistrer les rôles
           </Button>
-        </>
+        </div>
       )}
     </QueryState>
   );
@@ -549,7 +723,7 @@ function Endpoints() {
                     {endpoint.host ? (
                       <HostLoad host={endpoint.host} />
                     ) : (
-                      <span className="text-muted-foreground text-sm">Métriques indisponibles</span>
+                      <span className="text-muted text-sm">Métriques indisponibles</span>
                     )}
                   </TableCell>
                   <TableCell>
@@ -632,18 +806,10 @@ function ModelTest() {
     label: string,
     optional = false,
   ) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="w-64">
-        <SelectValue placeholder="Choisir un modèle" />
-      </SelectTrigger>
-      <SelectContent>
-        {optional && <SelectItem value={NONE}>Pas de comparaison</SelectItem>}
-        {models.data?.map((model) => (
-          <SelectItem key={model.name} value={model.name}>
-            {model.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
+    <Select value={value} onValueChange={onChange} aria-label={label} className="w-64">
+      {!optional && !value && <option value="">Choisir un modèle</option>}
+      {optional && <option value={NONE}>Pas de comparaison</option>}
+      <ModelOptions models={models.data} />
     </Select>
   );
 
@@ -668,11 +834,14 @@ function ModelTest() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {Object.entries(results).map(([model, result]) => (
           <Panel key={model}>
-            <h3 className="font-semibold">{model}</h3>
+            <h3 className="flex items-center gap-2 font-semibold">
+              {model}
+              <ProviderBadge provider={isCloudModel(model) ? 'anthropic' : 'ollama'} />
+            </h3>
             <p className="my-2 whitespace-pre-wrap">{result.text}</p>
-            {result.error && <p className="text-destructive text-sm">{result.error}</p>}
+            {result.error && <p className="text-bad text-sm">{result.error}</p>}
             {result.done && (
-              <dl className="text-muted-foreground grid grid-cols-2 gap-x-3 text-sm">
+              <dl className="grid grid-cols-2 gap-x-3 text-sm text-muted [&_dd]:text-text">
                 <dt>Premier jeton</dt>
                 <dd>{formatMs(result.done.ttftMs)}</dd>
                 <dt>Débit</dt>

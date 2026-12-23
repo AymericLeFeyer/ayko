@@ -2,25 +2,19 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { cacheApi, mcpApi, roomApi } from '@/infrastructure/api';
 import { EmptyState, Field, JsonView, PageHeader } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatDate, formatMs } from '@/shared/format';
 import {
+  Button,
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import {
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatDate, formatMs } from '@/shared/format';
+} from '@/presentation/components/controls';
 
 const ALL = '__all';
 
@@ -32,18 +26,13 @@ function Filter(props: {
 }) {
   return (
     <Field label={props.label}>
-      <Select value={props.value} onValueChange={props.onChange}>
-        <SelectTrigger className="w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>Tous</SelectItem>
-          {props.options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
+      <Select value={props.value} onValueChange={props.onChange} className="w-44">
+        <option value={ALL}>Tous</option>
+        {props.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
       </Select>
     </Field>
   );
@@ -107,14 +96,13 @@ export function HistoryPage() {
           <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </Field>
         <Field label="Tri">
-          <Select value={sort} onValueChange={(value) => setSort(value as typeof sort)}>
-            <SelectTrigger className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="occurrences">Les plus fréquentes</SelectItem>
-              <SelectItem value="recent">Les plus récentes</SelectItem>
-            </SelectContent>
+          <Select
+            value={sort}
+            onValueChange={(value) => setSort(value as typeof sort)}
+            className="w-44"
+          >
+            <option value="occurrences">Les plus fréquentes</option>
+            <option value="recent">Les plus récentes</option>
           </Select>
         </Field>
       </div>

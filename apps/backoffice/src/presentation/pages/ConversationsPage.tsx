@@ -1,13 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import type { ConversationDetail } from '@ayko/contracts';
 import { chatApi } from '@/infrastructure/api';
 import { EmptyState, PageHeader, Panel, QueryState } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
 import { downloadFile, formatDate } from '@/shared/format';
+import { Badge, Button, Input } from '@/presentation/components/controls';
 
 const SOURCE = { playground: 'Terrain de jeu', display: 'Tablette', api: 'API' };
 
@@ -50,7 +48,7 @@ function Detail({ id }: { id: string }) {
             {data.messages.map((message) => (
               <li key={message.id}>
                 <p className={message.role === 'user' ? 'font-semibold' : ''}>{message.content}</p>
-                <p className="text-muted-foreground flex gap-3 text-xs">
+                <p className="text-muted flex gap-3 text-xs">
                   {formatDate(message.createdAt)}
                   {message.requestId && (
                     <Link className="hover:underline" to={`/traces/${message.requestId}`}>
@@ -113,10 +111,10 @@ export function ConversationsPage() {
                   key={conversation.id}
                   aria-current={selected === conversation.id}
                   onClick={() => setSelected(conversation.id)}
-                  className="hover:bg-accent aria-[current=true]:bg-accent block w-full px-3 py-2 text-left"
+                  className="hover:bg-panel-2 aria-[current=true]:bg-panel-2 block w-full px-3 py-2 text-left"
                 >
                   <p className="truncate font-medium">{conversation.title}</p>
-                  <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                  <p className="text-muted flex items-center gap-2 text-xs">
                     {formatDate(conversation.updatedAt)}
                     <Badge variant="outline">
                       {conversation.roomName ?? SOURCE[conversation.source]}

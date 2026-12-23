@@ -1,4 +1,5 @@
 import type {
+  AnthropicStatus,
   ApiKey,
   ApiKeyCreated,
   AuditEntry,
@@ -97,6 +98,13 @@ export const ollamaApi = {
     streamEvents<PullProgress>('/ollama/models/pull', { name }, signal),
   test: (input: ModelTestRequest, signal?: AbortSignal) =>
     streamEvents<ModelTestEvent>('/ollama/models/test', input, signal),
+};
+
+export const anthropicApi = {
+  status: () => get<AnthropicStatus>('/anthropic'),
+  /** Null removes the stored key; the key itself is never read back. */
+  saveKey: (apiKey: string | null) => http<AnthropicStatus>('PUT', '/anthropic', { apiKey }),
+  test: () => http<EndpointTestResult>('POST', '/anthropic/test', {}),
 };
 
 export const mcpApi = {

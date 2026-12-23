@@ -13,42 +13,29 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatDate } from '@/shared/format';
 import {
+  Badge,
+  Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/presentation/components/ui/dropdown-menu';
-import { Input } from '@/presentation/components/ui/input';
-import {
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { Switch } from '@/presentation/components/ui/switch';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatDate } from '@/shared/format';
+  Textarea,
+  ActionMenu,
+} from '@/presentation/components/controls';
 
 const WIDGETS: Record<HomeWidget, string> = {
   clock: 'Heure',
@@ -101,33 +88,25 @@ function RoomDialog(props: {
               <Select
                 value={config.personaId ?? DEFAULT}
                 onValueChange={(value) => patch({ personaId: value === DEFAULT ? null : value })}
+                className="w-full"
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT}>Persona par défaut</SelectItem>
-                  {props.personas.map((persona) => (
-                    <SelectItem key={persona.id} value={persona.id}>
-                      {persona.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                <option value={DEFAULT}>Persona par défaut</option>
+                {props.personas.map((persona) => (
+                  <option key={persona.id} value={persona.id}>
+                    {persona.name}
+                  </option>
+                ))}
               </Select>
             </Field>
             <Field label="Thème">
               <Select
                 value={config.theme ?? 'dark'}
                 onValueChange={(value) => patch({ theme: value as RoomConfig['theme'] })}
+                className="w-full"
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="dark">Sombre</SelectItem>
-                  <SelectItem value="midnight">Minuit</SelectItem>
-                  <SelectItem value="light">Clair</SelectItem>
-                </SelectContent>
+                <option value="dark">Sombre</option>
+                <option value="midnight">Minuit</option>
+                <option value="light">Clair</option>
               </Select>
             </Field>
           </div>
@@ -215,20 +194,17 @@ function RoomDialog(props: {
                       else widgetTools[widget] = value;
                       patch({ widgetTools });
                     }}
+                    aria-label={`Source ${WIDGETS[widget]}`}
+                    className="w-56"
                   >
-                    <SelectTrigger aria-label={`Source ${WIDGETS[widget]}`} className="w-56">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={DEFAULT}>Aucune</SelectItem>
-                      {props.tools
-                        .filter((tool) => tool.readOnly)
-                        .map((tool) => (
-                          <SelectItem key={tool.id} value={tool.id}>
-                            {tool.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
+                    <option value={DEFAULT}>Aucune</option>
+                    {props.tools
+                      .filter((tool) => tool.readOnly)
+                      .map((tool) => (
+                        <option key={tool.id} value={tool.id}>
+                          {tool.name}
+                        </option>
+                      ))}
                   </Select>
                 </div>
               ))}
@@ -280,17 +256,13 @@ function Pairing({ rooms }: { rooms: Room[] }) {
           />
         </Field>
         <Field label="Pièce">
-          <Select value={roomId} onValueChange={setRoomId}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Choisir" />
-            </SelectTrigger>
-            <SelectContent>
-              {rooms.map((room) => (
-                <SelectItem key={room.id} value={room.id}>
-                  {room.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
+          <Select value={roomId} onValueChange={setRoomId} className="w-48">
+            {!roomId && <option value="">Choisir</option>}
+            {rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.name}
+              </option>
+            ))}
           </Select>
         </Field>
         <Button type="submit" disabled={code.length !== 6 || !roomId || confirm.isPending}>
@@ -298,7 +270,7 @@ function Pairing({ rooms }: { rooms: Room[] }) {
         </Button>
       </form>
       {pending.data && pending.data.length > 0 && (
-        <p className="text-muted-foreground mt-2 text-sm">
+        <p className="text-muted mt-2 text-sm">
           En attente : {pending.data.map((item) => item.deviceName ?? item.code).join(', ')}
         </p>
       )}
@@ -334,40 +306,31 @@ function DeviceRow({ device, rooms }: { device: Device; rooms: Room[] }) {
       </TableCell>
       <TableCell>
         <Select
-          value={device.roomId ?? undefined}
+          value={device.roomId ?? ''}
           onValueChange={(roomId) => update.mutate({ roomId })}
+          aria-label={`Pièce de ${device.name}`}
+          className="w-40"
         >
-          <SelectTrigger aria-label={`Pièce de ${device.name}`} className="w-40">
-            <SelectValue placeholder="Aucune" />
-          </SelectTrigger>
-          <SelectContent>
-            {rooms.map((room) => (
-              <SelectItem key={room.id} value={room.id}>
-                {room.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {!device.roomId && <option value="">Choisir</option>}
+          {rooms.map((room) => (
+            <option key={room.id} value={room.id}>
+              {room.name}
+            </option>
+          ))}
         </Select>
       </TableCell>
       <TableCell>{formatDate(device.lastSeenAt)}</TableCell>
       <TableCell>{device.uiVersion ?? '–'}</TableCell>
       <TableCell className="space-x-1 text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={!device.online}>
-              Actions à distance
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem onSelect={() => command.mutate('reload')}>Recharger</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => command.mutate('clear_cache')}>
-              Vider le cache
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => command.mutate('go_home')}>
-              Forcer l'écran d'accueil
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionMenu
+          label="Actions à distance"
+          disabled={!device.online}
+          items={[
+            { label: 'Recharger', onSelect: () => command.mutate('reload') },
+            { label: 'Vider le cache', onSelect: () => command.mutate('clear_cache') },
+            { label: "Forcer l'écran d'accueil", onSelect: () => command.mutate('go_home') },
+          ]}
+        />
         <ConfirmButton
           title={`Révoquer ${device.name} ?`}
           description="La tablette est déconnectée et devra être appairée à nouveau."

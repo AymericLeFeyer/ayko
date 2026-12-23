@@ -4,25 +4,23 @@ import { useState } from 'react';
 import type { Camera } from '@ayko/contracts';
 import { cameraApi } from '@/infrastructure/api';
 import { EmptyState, Field, PageHeader, QueryState } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
+import { useAction } from '@/presentation/hooks/useAction';
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import { Input } from '@/presentation/components/ui/input';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Input,
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { useAction } from '@/presentation/hooks/useAction';
+} from '@/presentation/components/controls';
 
 const splitAliases = (value: string) =>
   value
@@ -46,7 +44,7 @@ function CameraDialog({ camera, onClose }: { camera: Camera; onClose: () => void
         </DialogHeader>
         <div className="space-y-3">
           {previewFailed ? (
-            <p className="text-muted-foreground text-sm">Aperçu indisponible.</p>
+            <p className="text-muted text-sm">Aperçu indisponible.</p>
           ) : (
             <img
               className="aspect-video w-full rounded-sm bg-black object-contain"
@@ -145,7 +143,7 @@ export function CamerasPage() {
                     >
                       {camera.name}
                     </button>
-                    <p className="text-muted-foreground text-sm">{camera.entityId}</p>
+                    <p className="text-muted text-sm">{camera.entityId}</p>
                   </TableCell>
                   <TableCell className="whitespace-normal">
                     {camera.aliases.join(', ') || '—'}

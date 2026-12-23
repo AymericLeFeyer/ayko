@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import type { McpTool, Room, ToolCallResult, ToolPolicy } from '@ayko/contracts';
 import { mcpApi, roomApi } from '@/infrastructure/api';
 import {
@@ -16,23 +16,22 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
-import { Input } from '@/presentation/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { Textarea } from '@/presentation/components/ui/textarea';
 import { useAction } from '@/presentation/hooks/useAction';
 import { formatMs } from '@/shared/format';
 import { ServerDialog, useReconnect } from './McpPage';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from '@/presentation/components/controls';
 
 const POLICY_LABELS: Record<ToolPolicy, string> = {
   auto: 'Automatique',
@@ -75,17 +74,17 @@ function ToolTester({ tool }: { tool: McpTool }) {
         if (property.enum) {
           return (
             <Field key={name} label={label} hint={property.description}>
-              <Select onValueChange={(value) => set(name, value)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choisir" />
-                </SelectTrigger>
-                <SelectContent>
-                  {property.enum.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+              <Select
+                value={(values[name] as string | undefined) ?? ''}
+                onValueChange={(value) => set(name, value)}
+                className="w-full"
+              >
+                <option value="">Choisir</option>
+                {property.enum.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
               </Select>
             </Field>
           );
@@ -192,17 +191,13 @@ function ToolPolicyEditor({ tool, rooms }: { tool: McpTool; rooms: Room[] }) {
           <Select
             value={tool.policy}
             onValueChange={(value) => update.mutate({ policy: value as ToolPolicy })}
+            className="w-full"
           >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(POLICY_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
+            {Object.entries(POLICY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </Select>
         </Field>
       </div>
@@ -221,18 +216,15 @@ function ToolPolicyEditor({ tool, rooms }: { tool: McpTool; rooms: Room[] }) {
                     tool.roomOverrides.find((item) => item.roomId === room.id)?.policy ?? INHERIT
                   }
                   onValueChange={(value) => setOverride(room.id, value)}
+                  aria-label={`Règle pour ${room.name}`}
+                  className="w-52"
                 >
-                  <SelectTrigger aria-label={`Règle pour ${room.name}`} className="w-52">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={INHERIT}>Règle générale</SelectItem>
-                    {Object.entries(POLICY_LABELS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                  <option value={INHERIT}>Règle générale</option>
+                  {Object.entries(POLICY_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </Select>
               </div>
             ))}
@@ -347,7 +339,7 @@ export function McpServerPage() {
                         {tool.readOnly && <Badge variant="outline">Lecture</Badge>}
                         {!tool.enabled && <Badge variant="destructive">Désactivé</Badge>}
                       </div>
-                      <p className="text-muted-foreground mb-3 text-sm">
+                      <p className="text-muted mb-3 text-sm">
                         {tool.customDescription ?? tool.description}
                       </p>
                       <Tabs defaultValue="policy">

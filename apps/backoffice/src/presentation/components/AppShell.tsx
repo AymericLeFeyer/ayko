@@ -1,76 +1,100 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LogOut, Menu, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import {
+  UserRound,
+  Bookmark,
+  Brain,
+  Camera,
+  Cpu,
+  Flag,
+  FlaskConical,
+  History,
+  LayoutDashboard,
+  LogOut,
+  MessagesSquare,
+  Mic,
+  ScrollText,
+  Server,
+  Settings,
+  Sofa,
+  Zap,
+} from 'lucide-react';
+import { Outlet } from 'react-router';
+import {
+  AppShell as VibeShell,
+  SidebarSection,
+  StatusRow,
+  type NavItem,
+  type Tone,
+} from 'vibe-design';
 import type { Metrics } from '@ayko/contracts';
 import { authApi, systemApi } from '@/infrastructure/api';
 import { useAdminSocket } from '@/presentation/hooks/useAdminSocket';
-import { cn } from '@/shared/utils';
-import { Light, type Led } from './common';
-import { Button } from './ui/button';
 
 type Kind = Metrics['components'][number]['kind'];
 
-interface NavItem {
-  to: string;
-  label: string;
-  /** Component family whose worst status lights this entry. */
-  watches?: Kind;
-}
-
-const NAV: { title: string; items: NavItem[] }[] = [
+const NAV: NavItem[] = [
   {
-    title: 'Supervision',
-    items: [
-      { to: '/', label: 'Tableau de bord', watches: 'database' },
-      { to: '/journaux', label: 'Journaux' },
-    ],
+    to: '/',
+    label: 'Tableau de bord',
+    short: 'Bord',
+    icon: LayoutDashboard,
+    end: true,
+    group: 'Supervision',
+  },
+  { to: '/journaux', label: 'Journaux', icon: ScrollText, group: 'Supervision', mobile: 'more' },
+  { to: '/ollama', label: 'Modèles', icon: Cpu, group: 'Cerveau', mobile: 'more' },
+  { to: '/personas', label: 'Personas', icon: Brain, group: 'Cerveau', mobile: 'more' },
+  {
+    to: '/terrain-de-jeu',
+    label: 'Terrain de jeu',
+    short: 'Essai',
+    icon: FlaskConical,
+    group: 'Cerveau',
   },
   {
-    title: 'Cerveau',
-    items: [
-      { to: '/ollama', label: 'Ollama', watches: 'ollama' },
-      { to: '/personas', label: 'Personas' },
-      { to: '/terrain-de-jeu', label: 'Terrain de jeu' },
-      { to: '/conversations', label: 'Conversations' },
-      { to: '/signalements', label: 'Signalements' },
-    ],
+    to: '/conversations',
+    label: 'Conversations',
+    short: 'Échanges',
+    icon: MessagesSquare,
+    group: 'Cerveau',
   },
-  {
-    title: 'Maison',
-    items: [
-      { to: '/mcp', label: 'Serveurs MCP', watches: 'mcp' },
-      { to: '/pieces', label: 'Pièces et tablettes', watches: 'rooms' },
-      { to: '/cameras', label: 'Caméras' },
-      { to: '/voix', label: 'Voix' },
-    ],
-  },
-  {
-    title: 'Mémoire',
-    items: [
-      { to: '/historique', label: 'Historique' },
-      { to: '/souvenirs', label: 'Souvenirs' },
-      { to: '/raccourcis', label: 'Raccourcis' },
-    ],
-  },
-  { title: 'Système', items: [{ to: '/reglages', label: 'Réglages' }] },
+  { to: '/signalements', label: 'Signalements', icon: Flag, group: 'Cerveau', mobile: 'more' },
+  { to: '/mcp', label: 'Serveurs MCP', icon: Server, group: 'Maison', mobile: 'more' },
+  { to: '/pieces', label: 'Pièces et tablettes', short: 'Pièces', icon: Sofa, group: 'Maison' },
+  { to: '/cameras', label: 'Caméras', icon: Camera, group: 'Maison', mobile: 'more' },
+  { to: '/voix', label: 'Voix', icon: Mic, group: 'Maison', mobile: 'more' },
+  { to: '/historique', label: 'Historique', icon: History, group: 'Mémoire', mobile: 'more' },
+  { to: '/souvenirs', label: 'Souvenirs', icon: Bookmark, group: 'Mémoire', mobile: 'more' },
+  { to: '/raccourcis', label: 'Raccourcis', icon: Zap, group: 'Mémoire', mobile: 'more' },
+  { to: '/reglages', label: 'Réglages', icon: Settings, bottom: true, mobile: 'more' },
 ];
 
-function ledFor(metrics: Metrics | undefined, kind: Kind | undefined): Led | null {
-  if (!kind) return null;
+const WATCHED: { kind: Kind; label: string }[] = [
+  { kind: 'database', label: 'Base' },
+  { kind: 'ollama', label: 'Ollama' },
+  { kind: 'mcp', label: 'Serveurs MCP' },
+  { kind: 'rooms', label: 'Tablettes' },
+];
+
+const TONE_WORD: Record<Tone, string> = {
+  good: 'en ligne',
+  warn: 'dégradé',
+  bad: 'en panne',
+  off: 'aucun',
+  info: '',
+};
+
+function toneFor(metrics: Metrics | undefined, kind: Kind): Tone {
   const components = metrics?.components.filter(
     (item) => item.kind === kind && item.status !== 'disabled',
   );
   if (!components?.length) return 'off';
-  if (components.some((item) => item.status === 'down')) return 'down';
-  return components.some((item) => item.status === 'degraded') ? 'warn' : 'up';
+  if (components.some((item) => item.status === 'down')) return 'bad';
+  return components.some((item) => item.status === 'degraded') ? 'warn' : 'good';
 }
 
 export function AppShell({ user, mock }: { user: string; mock: boolean }) {
   const connected = useAdminSocket();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
   const client = useQueryClient();
   const metrics = useQuery({
     queryKey: ['metrics'],
@@ -83,88 +107,72 @@ export function AppShell({ user, mock }: { user: string; mock: boolean }) {
     await client.invalidateQueries({ queryKey: ['auth'] });
   };
 
-  return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-dvh md:overflow-y-auto">
-        <div className="flex items-center justify-between p-4">
-          <NavLink to="/" className="font-display text-2xl font-bold tracking-tight text-white">
-            Ayko
-          </NavLink>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <Menu />
-          </Button>
-        </div>
-        <nav className={cn('px-2 pb-4 md:block', menuOpen ? 'block' : 'hidden')}>
-          {NAV.map((group) => (
-            <div key={group.title} className="mb-4">
-              <p className="px-2 pb-1 text-sm opacity-60">{group.title}</p>
-              {group.items.map((item) => {
-                const led = ledFor(metrics.data, item.watches);
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        'hover:bg-sidebar-active flex items-center justify-between rounded-sm px-2 py-1.5',
-                        isActive && 'bg-sidebar-active font-medium text-white',
-                      )
-                    }
-                  >
-                    {item.label}
-                    {led && <Light state={led} />}
-                  </NavLink>
-                );
-              })}
-            </div>
-          ))}
-          <div className="mt-6 flex items-center justify-between px-2 text-sm">
-            <span>{user}</span>
-            <span className="flex">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Changer de thème"
-                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              >
-                {resolvedTheme === 'dark' ? <Sun /> : <Moon />}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Se déconnecter"
-                onClick={() => void logout()}
-              >
-                <LogOut />
-              </Button>
-            </span>
-          </div>
-        </nav>
-      </aside>
-      <div className="min-w-0">
-        {!connected && (
-          <p role="status" className="bg-led-warn px-4 py-1 text-center text-sm text-[#18232c]">
-            Reconnexion à Ayko Core…
-          </p>
-        )}
-        {mock && (
-          <p className="border-b px-4 py-1 text-center text-sm">
-            Mode mock : Ollama et la maison sont simulés.
-          </p>
-        )}
-        <main className="mx-auto max-w-6xl p-4 md:p-8">
-          <Outlet />
-        </main>
+  const logoutButton = (
+    <button
+      type="button"
+      aria-label="Se déconnecter"
+      title="Se déconnecter"
+      onClick={() => void logout()}
+      className="text-muted transition hover:text-hud"
+    >
+      <LogOut size={13} />
+    </button>
+  );
+
+  const sidebar = (
+    <>
+      <SidebarSection title="État">
+        <StatusRow
+          label="Temps réel"
+          value={connected ? 'relié' : 'coupé'}
+          tone={connected ? 'good' : 'warn'}
+          pulse={!connected}
+        />
+        {WATCHED.map((item) => {
+          const tone = toneFor(metrics.data, item.kind);
+          return (
+            <StatusRow
+              key={item.kind}
+              label={item.label}
+              value={metrics.data ? TONE_WORD[tone] : '…'}
+              tone={tone}
+              pulse={tone === 'bad'}
+            />
+          );
+        })}
+      </SidebarSection>
+      <div className="flex items-center gap-2">
+        <UserRound size={12} className="shrink-0 text-hud" />
+        <span className="min-w-0 truncate text-text/75">{user}</span>
+        <span className="ml-auto">{logoutButton}</span>
       </div>
-    </div>
+    </>
+  );
+
+  return (
+    <VibeShell
+      brand={{ name: 'Ayko', tagline: 'console de la maison', icon: '/favicon.svg' }}
+      nav={NAV}
+      sidebar={sidebar}
+      actions={logoutButton}
+    >
+      <div className="space-y-6">
+        {(!connected || mock) && (
+          <div className="flex flex-wrap gap-2">
+            {!connected && (
+              <p role="status" className="chip border-warn/50 bg-warn/10 text-warn">
+                Reconnexion à Ayko Core…
+              </p>
+            )}
+            {mock && (
+              <p className="chip border-hud/40 bg-hud/5 text-hud">
+                Mode mock : Ollama et la maison sont simulés.
+              </p>
+            )}
+          </div>
+        )}
+        <Outlet />
+      </div>
+    </VibeShell>
   );
 }

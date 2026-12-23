@@ -1,21 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
+import { Stat as VibeStat } from 'vibe-design';
 import { usePlaygroundRun, type Exchange } from '@/application/chat/usePlaygroundRun';
 import { ollamaApi, personaApi, roomApi } from '@/infrastructure/api';
 import { EmptyState, Field, Light, PageHeader, Panel } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Textarea } from '@/presentation/components/ui/textarea';
+  CostStrip,
+  formatCost,
+  formatTokens,
+  isCloudModel,
+  providerOf,
+  type Provider,
+} from '@/presentation/components/provider';
 import { formatMs, formatRate } from '@/shared/format';
+import { Badge, Button, Checkbox, Select, Textarea } from '@/presentation/components/controls';
 
 const DEFAULT = '__default';
 
@@ -28,18 +27,13 @@ function Choice(props: {
 }) {
   return (
     <Field label={props.label} className="min-w-44 flex-1">
-      <Select value={props.value} onValueChange={props.onChange}>
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={DEFAULT}>{props.defaultLabel}</SelectItem>
-          {props.options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
+      <Select value={props.value} onValueChange={props.onChange} className="w-full">
+        <option value={DEFAULT}>{props.defaultLabel}</option>
+        {props.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
       </Select>
     </Field>
   );
@@ -47,11 +41,12 @@ function Choice(props: {
 
 function ExchangeView({ exchange }: { exchange: Exchange }) {
   const { stats } = exchange;
+  const provider = stats ? providerOf(stats) : null;
   return (
-    <article className="space-y-2">
-      <p className="font-semibold">{exchange.question}</p>
+    <article className="panel space-y-3 p-4">
+      <p className="font-display text-base font-semibold">{exchange.question}</p>
       {exchange.steps.length > 0 && (
-        <ol className="text-muted-foreground space-y-0.5 text-sm">
+        <ol className="space-y-0.5 text-sm text-muted">
           {exchange.steps.map((step) => (
             <li key={step.stepId} className="flex items-center gap-2">
               <Light
@@ -65,28 +60,79 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
       )}
       {exchange.answer && <p className="whitespace-pre-wrap">{exchange.answer}</p>}
       {exchange.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-bad text-sm">
           {exchange.error}
         </p>
       )}
       {stats && (
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 text-sm">
-          {stats.cacheHit && <Badge variant="secondary">Raccourci mémorisé</Badge>}
-          {stats.model && <span>{stats.model}</span>}
-          <span>Premier jeton {formatMs(stats.ttftMs)}</span>
-          <span>{formatRate(stats.tokensPerSecond)}</span>
-          <span>Total {formatMs(stats.durationMs)}</span>
-        </p>
+        <>
+          <CostStrip
+            provider={provider}
+            inputTokens={stats.inputTokens}
+            outputTokens={stats.outputTokens}
+            costUsd={stats.costUsd}
+          />
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            {stats.cacheHit && <Badge variant="good">Raccourci mémorisé</Badge>}
+            {stats.model && <span className="font-mono text-xs">{stats.model}</span>}
+            <span>
+              Premier jeton <span className="num text-text">{formatMs(stats.ttftMs)}</span>
+            </span>
+            <span className="num text-text">{formatRate(stats.tokensPerSecond)}</span>
+            <span>
+              Total <span className="num text-text">{formatMs(stats.durationMs)}</span>
+            </span>
+          </p>
+        </>
       )}
       {exchange.requestId && !exchange.pending && (
-        <Link
-          className="text-sm underline-offset-4 hover:underline"
-          to={`/traces/${exchange.requestId}`}
-        >
+        <Link className="text-sm text-hud hover:underline" to={`/traces/${exchange.requestId}`}>
           Voir la trace
         </Link>
       )}
     </article>
+  );
+}
+
+/** Running totals of the conversation, to compare local, cloud and shortcuts at a glance. */
+function SessionTotals({ exchanges }: { exchanges: Exchange[] }) {
+  const done = exchanges.filter((exchange) => exchange.stats);
+  if (!done.length) return null;
+  const sum = (pick: (exchange: Exchange) => number | null | undefined) =>
+    done.reduce((total, exchange) => total + (pick(exchange) ?? 0), 0);
+  const count = (provider: Provider) =>
+    done.filter((exchange) => exchange.stats && providerOf(exchange.stats) === provider).length;
+  const cost = sum((exchange) => exchange.stats?.costUsd);
+  const paid = count('anthropic') > 0;
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <VibeStat label="Local" value={count('ollama')} color="var(--local)" sub="réponses Ollama" />
+      <VibeStat
+        label="Claude"
+        value={count('anthropic')}
+        color="var(--cloud)"
+        sub="réponses cloud"
+      />
+      <VibeStat
+        label="Raccourcis"
+        value={count('cache')}
+        color="var(--shortcut)"
+        sub="sans modèle"
+      />
+      <VibeStat
+        label="Jetons"
+        value={formatTokens(
+          sum((exchange) => exchange.stats?.inputTokens) +
+            sum((exchange) => exchange.stats?.outputTokens),
+        )}
+        sub="entrée + sortie"
+      />
+      <VibeStat
+        label="Coût total"
+        value={formatCost(cost, paid ? 'anthropic' : 'ollama')}
+        sub={paid ? 'facturé par Anthropic' : 'tout en local'}
+      />
+    </div>
   );
 }
 
@@ -132,13 +178,16 @@ export function PlaygroundPage() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3">
         <Choice
           label="Modèle"
           value={model}
           onChange={setModel}
           defaultLabel="Rôle conversation"
-          options={(models.data ?? []).map((item) => ({ value: item.name, label: item.name }))}
+          options={(models.data ?? []).map((item) => ({
+            value: item.name,
+            label: isCloudModel(item.name, item.family) ? `${item.name} · Claude` : item.name,
+          }))}
         />
         <Choice
           label="Persona"
@@ -156,7 +205,9 @@ export function PlaygroundPage() {
         />
       </div>
 
-      <div className="mb-4 space-y-6">
+      <SessionTotals exchanges={exchanges} />
+
+      <div className="space-y-4">
         {exchanges.length === 0 ? (
           <EmptyState title="Posez une question" hint="Par exemple : allume la lumière du salon." />
         ) : (
@@ -165,7 +216,7 @@ export function PlaygroundPage() {
       </div>
 
       {confirm && (
-        <Panel className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Panel className="flex flex-wrap items-center justify-between gap-3 border-warn/50">
           <p className="font-medium">{confirm.label}</p>
           <span className="flex gap-2">
             <Button onClick={() => answerConfirm(true)}>Oui</Button>
@@ -176,7 +227,10 @@ export function PlaygroundPage() {
         </Panel>
       )}
 
-      <form onSubmit={submit} className="bg-background sticky bottom-0 space-y-2 py-2">
+      <form
+        onSubmit={submit}
+        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-2 rounded-xl border border-line bg-bg/90 p-3 backdrop-blur md:bottom-2"
+      >
         <Textarea
           aria-label="Votre message"
           rows={2}
@@ -188,10 +242,7 @@ export function PlaygroundPage() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={bypassCache}
-              onCheckedChange={(value) => setBypassCache(value === true)}
-            />
+            <Checkbox checked={bypassCache} onCheckedChange={setBypassCache} />
             Ignorer les raccourcis
           </label>
           {running ? (

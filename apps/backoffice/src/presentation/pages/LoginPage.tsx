@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { ScanBackdrop } from 'vibe-design';
 import { authApi } from '@/infrastructure/api';
 import { Field } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
+import { Button, Input } from '@/presentation/components/controls';
 
 export function LoginPage(props: { needsSetup: boolean; onAuthenticated: () => void }) {
   const { needsSetup } = props;
@@ -20,11 +20,20 @@ export function LoginPage(props: { needsSetup: boolean; onAuthenticated: () => v
   };
 
   return (
-    <main className="bg-sidebar text-sidebar-foreground grid min-h-dvh place-items-center p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden p-4">
+      <ScanBackdrop />
+      <form onSubmit={onSubmit} className="panel relative w-full max-w-sm space-y-4 p-6">
+        <div className="flex items-center gap-3">
+          <img src="/favicon.svg" alt="" className="size-12" />
+          <div>
+            <div className="label !text-hud/80">Console de la maison</div>
+            <h1 className="glow font-display text-4xl font-semibold tracking-tight uppercase">
+              Ayko
+            </h1>
+          </div>
+        </div>
         <div>
-          <h1 className="font-display text-5xl font-bold tracking-tight text-white">Ayko</h1>
-          <p className="mt-2">
+          <p className="text-sm text-muted">
             {needsSetup
               ? 'Créez le compte administrateur. Il ne pourra plus être créé depuis cet écran.'
               : 'Connectez-vous pour administrer la maison.'}
@@ -55,15 +64,11 @@ export function LoginPage(props: { needsSetup: boolean; onAuthenticated: () => v
           />
         </Field>
         {submit.isError && (
-          <p role="alert" className="text-led-down text-sm">
+          <p role="alert" className="text-bad text-sm">
             {submit.error.message}
           </p>
         )}
-        <Button
-          type="submit"
-          disabled={submit.isPending}
-          className="bg-[#e2a03f] text-[#18232c] hover:bg-[#eab563] w-full"
-        >
+        <Button type="submit" disabled={submit.isPending} className="w-full">
           {needsSetup ? 'Créer le compte' : 'Se connecter'}
         </Button>
       </form>

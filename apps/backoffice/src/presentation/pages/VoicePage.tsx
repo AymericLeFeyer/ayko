@@ -4,16 +4,8 @@ import { toast } from 'sonner';
 import type { VoiceProvider, VoiceProviderKind, VoiceSlot } from '@ayko/contracts';
 import { voiceApi } from '@/infrastructure/api';
 import { Field, PageHeader, Panel, QueryState, Section } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
 import { useAction } from '@/presentation/hooks/useAction';
+import { Button, Input, Select } from '@/presentation/components/controls';
 
 const SLOTS: Record<VoiceSlot, string> = {
   wake_word: "Mot d'éveil",
@@ -64,17 +56,13 @@ export function VoicePage() {
                       onValueChange={(value) =>
                         patch(provider.id, { kind: value as VoiceProviderKind })
                       }
+                      className="w-full"
                     >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(KINDS).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
+                      {Object.entries(KINDS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </Select>
                   </Field>
                   <Field label="Adresse">
@@ -132,9 +120,7 @@ export function VoicePage() {
             <Button disabled={save.isPending} onClick={() => save.mutate()}>
               Enregistrer
             </Button>
-            <p className="text-muted-foreground mt-2 text-sm">
-              Le test utilise la configuration enregistrée.
-            </p>
+            <p className="text-muted mt-2 text-sm">Le test utilise la configuration enregistrée.</p>
           </>
         )}
       </QueryState>

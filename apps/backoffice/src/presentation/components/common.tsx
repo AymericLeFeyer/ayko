@@ -2,34 +2,62 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { HostMetrics } from '@ayko/contracts';
 import { RefreshCw } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
+import { useLocation } from 'react-router';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/presentation/components/ui/alert-dialog';
-import { Input } from '@/presentation/components/ui/input';
-import { Skeleton } from '@/presentation/components/ui/skeleton';
-import { cn } from '@/shared/utils';
+  cx,
+  PageHeader as VibePageHeader,
+  Panel as VibePanel,
+  StatusDot,
+  type HudTone,
+} from 'vibe-design';
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Skeleton,
+} from '@/presentation/components/controls';
 
+const KICKER: Record<string, string> = {
+  '': 'Supervision',
+  journaux: 'Supervision',
+  ollama: 'Cerveau',
+  personas: 'Cerveau',
+  'terrain-de-jeu': 'Cerveau',
+  conversations: 'Cerveau',
+  signalements: 'Cerveau',
+  traces: 'Cerveau',
+  mcp: 'Maison',
+  pieces: 'Maison',
+  cameras: 'Maison',
+  voix: 'Maison',
+  historique: 'Mémoire',
+  souvenirs: 'Mémoire',
+  raccourcis: 'Mémoire',
+  reglages: 'Système',
+};
+
+/** Vibe Design page header; the kicker is the menu family of the page. */
 export function PageHeader(props: { title: string; intro?: string; actions?: ReactNode }) {
+  const { pathname } = useLocation();
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{props.title}</h1>
-        {props.intro && <p className="text-muted-foreground mt-1 max-w-2xl">{props.intro}</p>}
-      </div>
-      {props.actions && <div className="flex flex-wrap gap-2">{props.actions}</div>}
+    <header className="space-y-1.5">
+      <VibePageHeader
+        title={props.title}
+        kicker={KICKER[pathname.split('/')[1] ?? '']}
+        right={props.actions}
+      />
+      {props.intro && <p className="max-w-3xl text-sm text-muted">{props.intro}</p>}
     </header>
   );
 }
 
+/** A Vibe panel with its title, an intro line and actions on the right. */
 export function Section(props: {
   title: string;
   intro?: string;
@@ -38,48 +66,49 @@ export function Section(props: {
   className?: string;
 }) {
   return (
-    <section className={cn('mb-8', props.className)}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">{props.title}</h2>
-          {props.intro && <p className="text-muted-foreground text-sm">{props.intro}</p>}
-        </div>
-        {props.actions}
-      </div>
+    <VibePanel title={props.title} right={props.actions} className={props.className}>
+      {props.intro && <p className="-mt-1 mb-3 text-sm text-muted">{props.intro}</p>}
       {props.children}
-    </section>
+    </VibePanel>
   );
 }
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('bg-card rounded-md border p-4', className)}>{children}</div>;
+  return <div className={cx('panel p-4', className)}>{children}</div>;
 }
 
 export type Led = 'up' | 'warn' | 'down' | 'off';
 
+const LED_TONE: Record<Led, HudTone> = { up: 'good', warn: 'warn', down: 'bad', off: 'none' };
+
 export const Light = ({ state, label }: { state: Led; label?: string }) => (
   <span className="inline-flex items-center gap-2">
-    <span className={cn('led', state !== 'off' && `led-${state}`)} aria-hidden />
+    <StatusDot tone={LED_TONE[state]} size={7} />
     {label && <span>{label}</span>}
   </span>
 );
 
-function Gauge({ label, percent }: { label: string; percent: number | null }) {
+function Meter({ label, percent }: { label: string; percent: number | null }) {
   const color =
     percent === null
-      ? 'bg-led-off'
+      ? 'var(--faint)'
       : percent >= 90
-        ? 'bg-led-down'
+        ? 'var(--bad)'
         : percent >= 75
-          ? 'bg-led-warn'
-          : 'bg-led-up';
+          ? 'var(--warn)'
+          : 'var(--good)';
   return (
     <span className="inline-flex items-center gap-1.5 text-sm">
-      {label}
-      <span className="bg-muted h-1.5 w-12 overflow-hidden rounded-full" aria-hidden>
-        <span className={cn('block h-full', color)} style={{ width: `${percent ?? 0}%` }} />
+      <span className="label">{label}</span>
+      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-line-soft" aria-hidden>
+        <span
+          className="block h-full"
+          style={{ width: `${percent ?? 0}%`, background: color, boxShadow: `0 0 6px ${color}` }}
+        />
       </span>
-      <span className="w-10 text-right">{percent === null ? '–' : `${Math.round(percent)} %`}</span>
+      <span className="num w-10 text-right">
+        {percent === null ? '–' : `${Math.round(percent)} %`}
+      </span>
     </span>
   );
 }
@@ -87,15 +116,15 @@ function Gauge({ label, percent }: { label: string; percent: number | null }) {
 /** Load of the machine running Ollama, read from its node_exporter. */
 export const HostLoad = ({ host }: { host: HostMetrics }) => (
   <span className="inline-flex gap-3 whitespace-nowrap">
-    <Gauge label="CPU" percent={host.cpuPercent} />
-    <Gauge label="RAM" percent={host.memoryPercent} />
+    <Meter label="CPU" percent={host.cpuPercent} />
+    <Meter label="RAM" percent={host.memoryPercent} />
   </span>
 );
 
 export function EmptyState(props: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="text-muted-foreground rounded-md border border-dashed p-8 text-center">
-      <p className="text-foreground font-medium">{props.title}</p>
+    <div className="rounded-lg border border-dashed border-line p-8 text-center text-muted">
+      <p className="font-medium text-text">{props.title}</p>
       {props.hint && <p className="mt-1 text-sm">{props.hint}</p>}
       {props.action && <div className="mt-3">{props.action}</div>}
     </div>
@@ -121,9 +150,9 @@ export function QueryState<T>(props: {
   }
   if (query.isError) {
     return (
-      <div className="border-destructive/50 rounded-md border p-4" role="alert">
-        <p className="font-medium">Chargement impossible</p>
-        <p className="text-muted-foreground text-sm">{query.error.message}</p>
+      <div className="rounded-lg border border-bad/50 bg-bad/5 p-4" role="alert">
+        <p className="font-medium text-bad">Chargement impossible</p>
+        <p className="text-sm text-muted">{query.error.message}</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={() => void query.refetch()}>
           <RefreshCw /> Réessayer
         </Button>
@@ -143,12 +172,12 @@ export function Field(props: {
   className?: string;
   group?: boolean;
 }) {
-  const className = cn('block space-y-1.5', props.className);
+  const className = cx('block space-y-1.5', props.className);
   const body = (
     <>
-      <span className="text-sm font-medium">{props.label}</span>
+      <span className="label">{props.label}</span>
       <span className="block">{props.children}</span>
-      {props.hint && <span className="text-muted-foreground block text-xs">{props.hint}</span>}
+      {props.hint && <span className="block text-xs text-muted">{props.hint}</span>}
     </>
   );
   if (props.group) {
@@ -200,26 +229,36 @@ export function ConfirmButton(props: {
   return (
     <>
       {props.trigger(() => setOpen(true))}
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{props.title}</AlertDialogTitle>
-            <AlertDialogDescription>{props.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={props.onConfirm}>{props.confirmLabel}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{props.title}</DialogTitle>
+            <DialogDescription>{props.description}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setOpen(false);
+                props.onConfirm();
+              }}
+            >
+              {props.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
 
 export const JsonView = ({ value, className }: { value: unknown; className?: string }) => (
   <pre
-    className={cn(
-      'bg-muted max-h-96 overflow-auto rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap',
+    className={cx(
+      'max-h-96 overflow-auto rounded-md border border-line-soft bg-panel-2 p-3 font-mono text-xs break-words whitespace-pre-wrap',
       className,
     )}
   >
@@ -228,9 +267,9 @@ export const JsonView = ({ value, className }: { value: unknown; className?: str
 );
 
 export const Stat = (props: { label: string; value: ReactNode }) => (
-  <div>
-    <p className="text-muted-foreground text-sm">{props.label}</p>
-    <p className="font-display text-2xl font-semibold">{props.value}</p>
+  <div className="min-w-0">
+    <p className="label">{props.label}</p>
+    <p className="num text-2xl font-semibold text-text">{props.value}</p>
   </div>
 );
 

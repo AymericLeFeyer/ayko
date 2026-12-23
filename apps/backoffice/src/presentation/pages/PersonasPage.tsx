@@ -12,19 +12,9 @@ import {
   QueryState,
   Section,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Textarea } from '@/presentation/components/ui/textarea';
 import { useAction } from '@/presentation/hooks/useAction';
 import { formatDate } from '@/shared/format';
+import { Badge, Button, Input, Select, Textarea } from '@/presentation/components/controls';
 
 const NO_ROOM = '__none';
 const VARIABLES = ['date', 'time', 'room', 'user', 'devices', 'language', 'length', 'address'];
@@ -91,29 +81,21 @@ function Editor({ persona }: { persona: Persona }) {
               onValueChange={(value) =>
                 set({ responseLength: value as PersonaFields['responseLength'] })
               }
+              className="w-full"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="short">Courte</SelectItem>
-                <SelectItem value="normal">Normale</SelectItem>
-                <SelectItem value="detailed">Détaillée</SelectItem>
-              </SelectContent>
+              <option value="short">Courte</option>
+              <option value="normal">Normale</option>
+              <option value="detailed">Détaillée</option>
             </Select>
           </Field>
           <Field label="Adresse">
             <Select
               value={draft.address}
               onValueChange={(value) => set({ address: value as PersonaFields['address'] })}
+              className="w-full"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="tu">Tutoiement</SelectItem>
-                <SelectItem value="vous">Vouvoiement</SelectItem>
-              </SelectContent>
+              <option value="tu">Tutoiement</option>
+              <option value="vous">Vouvoiement</option>
             </Select>
           </Field>
         </div>
@@ -145,23 +127,23 @@ function Editor({ persona }: { persona: Persona }) {
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="font-semibold">Prompt final</h3>
-            <Select value={roomId} onValueChange={setRoomId}>
-              <SelectTrigger aria-label="Pièce simulée" className="w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_ROOM}>Sans pièce</SelectItem>
-                {rooms.data?.map((room) => (
-                  <SelectItem key={room.id} value={room.id}>
-                    {room.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+            <Select
+              value={roomId}
+              onValueChange={setRoomId}
+              aria-label="Pièce simulée"
+              className="w-44"
+            >
+              <option value={NO_ROOM}>Sans pièce</option>
+              {rooms.data?.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
             </Select>
           </div>
           {preview.data && <JsonView value={preview.data.prompt} />}
           {preview.data && preview.data.unknownVariables.length > 0 && (
-            <p className="text-destructive mt-1 text-sm">
+            <p className="text-bad mt-1 text-sm">
               Variables inconnues : {preview.data.unknownVariables.join(', ')}
             </p>
           )}
@@ -221,7 +203,7 @@ export function PersonasPage() {
                     key={persona.id}
                     onClick={() => setSelected(persona.id)}
                     aria-current={persona.id === current?.id}
-                    className="hover:bg-accent aria-[current=true]:bg-accent flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left"
+                    className="hover:bg-panel-2 aria-[current=true]:bg-panel-2 flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left"
                   >
                     <span className="truncate">{persona.name}</span>
                     {persona.isDefault && <Badge variant="secondary">Défaut</Badge>}

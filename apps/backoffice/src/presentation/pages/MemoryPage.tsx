@@ -10,34 +10,26 @@ import {
   PageHeader,
   QueryState,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatDate } from '@/shared/format';
 import {
+  Badge,
+  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import {
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatDate } from '@/shared/format';
+  Textarea,
+} from '@/presentation/components/controls';
 
 const HOUSE = '__house';
 const SOURCE: Record<Memory['source'], string> = {
@@ -74,18 +66,13 @@ function MemoryDialog({ memory, onClose }: { memory: Memory | null; onClose: () 
             />
           </Field>
           <Field label="Valable">
-            <Select value={roomId} onValueChange={setRoomId}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={HOUSE}>Dans toute la maison</SelectItem>
-                {rooms.data?.map((room) => (
-                  <SelectItem key={room.id} value={room.id}>
-                    {room.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+            <Select value={roomId} onValueChange={setRoomId} className="w-full">
+              <option value={HOUSE}>Dans toute la maison</option>
+              {rooms.data?.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
             </Select>
           </Field>
           <label className="flex items-center gap-2 text-sm">

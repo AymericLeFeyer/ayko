@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import type { McpServer, McpServerInput, McpTemplate, McpTransport } from '@ayko/contracts';
 import { mcpApi } from '@/infrastructure/api';
@@ -17,34 +17,26 @@ import {
   Section,
   type Led,
 } from '@/presentation/components/common';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Button } from '@/presentation/components/ui/button';
+import { useAction } from '@/presentation/hooks/useAction';
+import { formatDate, formatMs } from '@/shared/format';
 import {
+  Badge,
+  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/presentation/components/ui/dialog';
-import { Input } from '@/presentation/components/ui/input';
-import {
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/presentation/components/ui/select';
-import { Switch } from '@/presentation/components/ui/switch';
-import {
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { useAction } from '@/presentation/hooks/useAction';
-import { formatDate, formatMs } from '@/shared/format';
+} from '@/presentation/components/controls';
 
 const STATUS: Record<McpServer['status'], { led: Led; label: string }> = {
   connected: { led: 'up', label: 'Connecté' },
@@ -94,7 +86,7 @@ export function ServerDialog(props: {
         <DialogHeader>
           <DialogTitle>{server ? `Modifier ${server.name}` : 'Ajouter un serveur MCP'}</DialogTitle>
         </DialogHeader>
-        {template && <p className="text-muted-foreground text-sm">{template.description}</p>}
+        {template && <p className="text-muted text-sm">{template.description}</p>}
         <div className="space-y-3">
           <Field label="Nom">
             <Input value={name} onChange={(event) => setName(event.target.value)} />
@@ -103,15 +95,11 @@ export function ServerDialog(props: {
             <Select
               value={transport}
               onValueChange={(value) => setTransport(value as McpTransport)}
+              className="w-full"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="stdio">stdio (commande locale)</SelectItem>
-                <SelectItem value="http">HTTP streamable</SelectItem>
-                <SelectItem value="sse">SSE</SelectItem>
-              </SelectContent>
+              <option value="stdio">stdio (commande locale)</option>
+              <option value="http">HTTP streamable</option>
+              <option value="sse">SSE</option>
             </Select>
           </Field>
           {stdio ? (
@@ -241,9 +229,7 @@ export function McpPage() {
                         <Light state={STATUS[server.status].led} label={server.name} />
                       </Link>
                       {server.lastError && (
-                        <p className="text-destructive max-w-md truncate text-xs">
-                          {server.lastError}
-                        </p>
+                        <p className="text-bad max-w-md truncate text-xs">{server.lastError}</p>
                       )}
                     </TableCell>
                     <TableCell>

@@ -22,13 +22,12 @@ async function ask(page: Page, text: string) {
 }
 
 async function chooseRoom(page: Page, room: string) {
-  await page.getByRole('combobox', { name: 'Pièce simulée' }).click();
-  await page.getByRole('option', { name: room }).click();
+  await page.getByRole('combobox', { name: 'Pièce simulée' }).selectOption({ label: room });
 }
 
 test('first run creates the admin and shows healthy components', async ({ page }) => {
   await login(page);
-  await expect(page.getByText('Maison simulée')).toBeVisible();
+  await expect(page.getByText('Maison simulée').first()).toBeVisible();
   await expect(page.getByText('Mode mock')).toBeVisible();
   await expect(page.getByText('RAM')).toBeVisible({ timeout: 12_000 });
 });
@@ -42,7 +41,7 @@ test('every screen renders without a client error', async ({ page }) => {
   await login(page);
   const screens: [string, string][] = [
     ['Journaux', 'Journaux'],
-    ['Ollama', 'Ollama'],
+    ['Modèles', 'Modèles'],
     ['Personas', 'Personas'],
     ['Terrain de jeu', 'Terrain de jeu'],
     ['Conversations', 'Conversations'],
@@ -65,7 +64,7 @@ test('every screen renders without a client error', async ({ page }) => {
 
 test('a model is pulled with progress and shows up in the list', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Ollama', exact: true }).click();
+  await page.getByRole('link', { name: 'Modèles', exact: true }).click();
   await page.getByLabel('Nom du modèle').fill('e2e-model');
   await page.getByRole('button', { name: 'Télécharger' }).click();
   await expect(page.getByRole('progressbar')).toBeVisible();

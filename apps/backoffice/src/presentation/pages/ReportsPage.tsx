@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Download, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { reportApi } from '@/infrastructure/api';
 import {
   ConfirmButton,
@@ -8,17 +8,17 @@ import {
   PageHeader,
   QueryState,
 } from '@/presentation/components/common';
-import { Button } from '@/presentation/components/ui/button';
+import { useAction } from '@/presentation/hooks/useAction';
+import { downloadFile, formatDate } from '@/shared/format';
 import {
+  Button,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from '@/presentation/components/ui/table';
-import { useAction } from '@/presentation/hooks/useAction';
-import { downloadFile, formatDate } from '@/shared/format';
+} from '@/presentation/components/controls';
 
 const EXPORT_LENGTH = 10;
 
@@ -83,9 +83,7 @@ export function ReportsPage() {
                         >
                           {trace.text}
                         </Link>
-                        <p className="text-muted-foreground line-clamp-2">
-                          {trace.error ?? trace.answer}
-                        </p>
+                        <p className="text-muted line-clamp-2">{trace.error ?? trace.answer}</p>
                       </div>
                     ))}
                   </TableCell>
