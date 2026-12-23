@@ -30,7 +30,13 @@ export const answerStats = z.object({
   ttftMs: z.number().nullable(),
   tokensPerSecond: z.number().nullable(),
   outputTokens: z.number().nullable(),
+  /** Prompt tokens; reported by cloud models, null for most Ollama answers. */
+  inputTokens: z.number().nullable().default(null),
   model: z.string().nullable(),
+  /** Where the answer was computed: `cache` when the LLM was skipped. */
+  provider: z.enum(['ollama', 'anthropic', 'cache']).nullable().default(null),
+  /** Price of the cloud call in US dollars, 0 for Ollama and the cache. */
+  costUsd: z.number().nullable().default(null),
   cacheHit: z.boolean(),
 });
 export type AnswerStats = z.infer<typeof answerStats>;

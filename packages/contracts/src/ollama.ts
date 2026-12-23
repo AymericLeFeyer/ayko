@@ -132,3 +132,25 @@ export const modelTestEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('error'), message: z.string() }),
 ]);
 export type ModelTestEvent = z.infer<typeof modelTestEvent>;
+
+/** Claude, reached with an Anthropic API key. Its models sit next to Ollama's in roles. */
+export const cloudModel = z.object({
+  name: z.string(),
+  label: z.string(),
+  /** US dollars per million tokens. */
+  inputPrice: z.number(),
+  outputPrice: z.number(),
+});
+export type CloudModel = z.infer<typeof cloudModel>;
+
+export const anthropicStatus = z.object({
+  configured: z.boolean(),
+  /** `env` when the key comes from ANTHROPIC_API_KEY, which the backoffice cannot change. */
+  source: z.enum(['backoffice', 'env']).nullable(),
+  models: z.array(cloudModel),
+});
+export type AnthropicStatus = z.infer<typeof anthropicStatus>;
+
+/** Null removes the stored key. */
+export const anthropicKeyInput = z.object({ apiKey: z.string().min(20).max(400).nullable() });
+export type AnthropicKeyInput = z.infer<typeof anthropicKeyInput>;
