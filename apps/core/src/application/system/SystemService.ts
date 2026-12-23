@@ -95,7 +95,8 @@ export class SystemService {
         kind: 'mcp',
         name: server.name,
         status,
-        detail: server.lastError ?? `${server.toolCount} outils`,
+        detail:
+          server.lastError ?? `${server.enabledToolCount} outils actifs sur ${server.toolCount}`,
         latencyMs: server.latencyMs,
       });
     }

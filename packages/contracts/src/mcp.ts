@@ -25,6 +25,8 @@ export const mcpServer = z.object({
   lastError: z.string().nullable(),
   latencyMs: z.number().nullable(),
   toolCount: z.number().int(),
+  /** Tools the model is actually offered (enabled by the admin). */
+  enabledToolCount: z.number().int().default(0),
   createdAt: isoDate,
 });
 export type McpServer = z.infer<typeof mcpServer>;

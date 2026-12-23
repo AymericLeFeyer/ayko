@@ -235,7 +235,11 @@ export function McpPage() {
                     <TableCell>
                       <Badge variant="outline">{server.transport}</Badge>
                     </TableCell>
-                    <TableCell>{server.toolCount}</TableCell>
+                    <TableCell>
+                      {server.enabledToolCount === server.toolCount
+                        ? server.toolCount
+                        : `${server.enabledToolCount} actifs sur ${server.toolCount}`}
+                    </TableCell>
                     <TableCell>{formatMs(server.latencyMs)}</TableCell>
                     <TableCell>
                       <Switch

@@ -104,7 +104,7 @@ export class McpRegistry {
     this.bus.publish({ topic: 'mcp.changed', serverId: id });
   }
 
-  private async toDto(record: McpServerRecord, toolCount: number): Promise<McpServer> {
+  private async toDto(record: McpServerRecord, tools: { enabled: boolean }[]): Promise<McpServer> {
     const { envSecretId: _env, headersSecretId: _headers, updatedAt: _updated, ...server } = record;
     const state = this.state(record.id);
     return {
@@ -112,7 +112,8 @@ export class McpRegistry {
       status: state.status,
       lastError: state.lastError,
       latencyMs: state.latencyMs,
-      toolCount,
+      toolCount: tools.length,
+      enabledToolCount: tools.filter((tool) => tool.enabled).length,
     };
   }
 
@@ -123,7 +124,10 @@ export class McpRegistry {
     ]);
     return Promise.all(
       servers.map((server) =>
-        this.toDto(server, tools.filter((tool) => tool.serverId === server.id).length),
+        this.toDto(
+          server,
+          tools.filter((tool) => tool.serverId === server.id),
+        ),
       ),
     );
   }
@@ -131,7 +135,7 @@ export class McpRegistry {
   async getServer(id: string) {
     const server = await this.repository.findServer(id);
     if (!server) throw notFound('Serveur MCP');
-    return this.toDto(server, (await this.repository.listTools(id)).length);
+    return this.toDto(server, await this.repository.listTools(id));
   }
 
   async createServer(input: ServerInput) {
@@ -154,7 +158,7 @@ export class McpRegistry {
     };
     await this.repository.saveServer(record);
     void this.start(record.id);
-    return this.toDto(record, 0);
+    return this.toDto(record, []);
   }
 
   private assertTransport(input: Pick<ServerInput, 'transport' | 'command' | 'url'>) {
