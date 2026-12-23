@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 2026-12-23
 
-IA domestique 100 % locale. Monorepo npm : `packages/contracts`, `apps/core`, `apps/backoffice`, `apps/display`.
+IA domestique, locale par défaut (Ollama), Claude en option. Monorepo npm : `packages/contracts`, `apps/core`, `apps/backoffice`, `apps/display`.
 `apps/display` : interface tablette. Cahier des charges résumé dans `README.md`, choix dans
 `DECISIONS.md`, API dans `docs/contracts.md`.
 
@@ -186,3 +186,6 @@ sans pièce. Le rejeu passe par `executeTool` : les confirmations s'appliquent �
 - Le garde `isActionRequest` connaît la domotique plus « ignorer » et « archiver » (studio). `NOT_AN_ORDER` écarte « à archiver », « quelles… » : sans lui, une simple question finissait en « action non faite ». Ne pas y ajouter « trier » : « des commentaires à trier » reste une question.
 - `NEVER_CACHED` couvre `comment` et `publication` : un raccourci rejouerait l'identifiant mémorisé sur le mauvais élément (« ignore le »).
 - `done_reason: length` (contexte ou `maxTokens` atteint) : `streamTurn` ajoute `ANSWER_CUT` et une étape d'erreur. Les ~50 outils Home Assistant, SearXNG et studio pèsent plusieurs milliers de tokens : à 8192 de `numCtx`, la réponse peut s'arrêter au milieu d'un mot. Viser 16384.
+- Claude (`claude-haiku-5-5`, `claude-sonnet-5-5`) passe par `OllamaService` : un nom de modèle `claude-*` part vers `AnthropicProvider` (SDK officiel), clé chiffrée dans le `Vault` (réglage `anthropic`) ou `ANTHROPIC_API_KEY`, qui prime. Réflexion coupée (`disabled` / `between_tools`), effort `low`. L'historique n'a pas d'identifiants d'appels : `toAnthropicMessages` les recrée et range tous les résultats d'un tour dans un seul message.
+- Chaque réponse enregistre `provider` (ollama, anthropic, cache), `inputTokens` et `costUsd` (prix dans `domain/llm/services/claudeModels.ts`) : c'est ce que montrent le terrain de jeu et la trace.
+- Déploiement : `deploy/stack.yml` = stack Dockhand `ayko` (core :3340, tablettes :3341, réseau 10.20.33.0/24), images GHCR publiées par `release.yml`. QG AyLabs : serveur MCP `POST http://192.168.68.87:3280/api/agent/mcp` (jeton `AGENT_TOKEN` du QG), outils `demander_a_l_equipe` et `qui_fait_quoi`.
