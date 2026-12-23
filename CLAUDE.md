@@ -1,6 +1,6 @@
 # Ayko
 
-Dernière mise à jour : 2026-10-31
+Dernière mise à jour : 2026-12-23
 
 IA domestique 100 % locale. Monorepo npm : `packages/contracts`, `apps/core`, `apps/backoffice`, `apps/display`.
 `apps/display` : interface tablette. Cahier des charges résumé dans `README.md`, choix dans
@@ -37,18 +37,21 @@ Endpoints : tableau complet dans `docs/contracts.md`.
 ## Backoffice (`apps/backoffice/src`)
 
 Client léger : types dans `@ayko/contracts`, appels dans `infrastructure/api.ts`, pas de `fetch` ailleurs.
-Design system : shadcn/ui uniquement, couleurs en variables dans `presentation/styles.css`.
+Design system : Vibe Design 1.9.0 (`vibe-design`, plugin Vite `vibeDesign({ app: 'ayko' })`), thèmes clair / sombre /
+système. Contrôles de formulaire, dialogues, tableaux et onglets dans `presentation/components/controls.tsx`
+(éléments natifs) ; fournisseur, jetons et coût dans `presentation/components/provider.tsx`. Couleurs de données
+(`--local`, `--cloud`, `--shortcut`) dans `presentation/styles.css`, rien d'autre.
 
-| Route             | Page                | Route         | Page           |
-| ----------------- | ------------------- | ------------- | -------------- |
-| `/`               | `DashboardPage`     | `/pieces`     | `RoomsPage`    |
-| `/ollama`         | `OllamaPage`        | `/voix`       | `VoicePage`    |
-| `/mcp`            | `McpPage`           | `/historique` | `HistoryPage`  |
-| `/mcp/:id`        | `McpServerPage`     | `/raccourcis` | `CachePage`    |
-| `/cameras`        | `CamerasPage`       |               |                |
-| `/personas`       | `PersonasPage`      | `/journaux`   | `LogsPage`     |
-| `/terrain-de-jeu` | `PlaygroundPage`    | `/reglages`   | `SettingsPage` |
-| `/conversations`  | `ConversationsPage` | `/traces/:id` | `TracePage`    |
+| Route               | Page                | Route         | Page           |
+| ------------------- | ------------------- | ------------- | -------------- |
+| `/`                 | `DashboardPage`     | `/pieces`     | `RoomsPage`    |
+| `/ollama` (Modèles) | `OllamaPage`        | `/voix`       | `VoicePage`    |
+| `/mcp`              | `McpPage`           | `/historique` | `HistoryPage`  |
+| `/mcp/:id`          | `McpServerPage`     | `/raccourcis` | `CachePage`    |
+| `/cameras`          | `CamerasPage`       |               |                |
+| `/personas`         | `PersonasPage`      | `/journaux`   | `LogsPage`     |
+| `/terrain-de-jeu`   | `PlaygroundPage`    | `/reglages`   | `SettingsPage` |
+| `/conversations`    | `ConversationsPage` | `/traces/:id` | `TracePage`    |
 
 | Hook               | Rôle                                              |
 | ------------------ | ------------------------------------------------- |
@@ -157,7 +160,7 @@ sans pièce. Le rejeu passe par `executeTool` : les confirmations s'appliquent �
 - Raccourcis approximatifs : les embeddings jugent « sur 18 » et « sur 20 », ou « allume » et « éteins », quasi identiques. `sameCommand` exige les mêmes nombres et verbes d'action avant tout rapprochement.
 
 - Ajouter un réglage dans `roomConfig` avec une valeur par défaut : les pièces existantes sont relues via `roomConfig.parse`.
-- `tnum` sur Bricolage Grotesque donne des chiffres à empattements : le désactiver sur les grands chiffres.
+- Selects natifs : en e2e, `selectOption({ label })`, pas de clic sur l'option.
 - Wake Lock, service worker et installation PWA exigent HTTPS ou localhost.
 - MCP : aucune reconnexion automatique, volontairement (ban IP de Home Assistant après trois 401).
 

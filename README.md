@@ -1,7 +1,19 @@
+<div align="center">
+
+<img src="apps/backoffice/public/favicon.svg" alt="" width="72" />
+
 # Ayko
 
-**AI You Keep Offline**: a home AI that runs 100 % locally. Ayko Core drives an Ollama model and
-calls tools through MCP servers. Home Assistant is one MCP server among others.
+**AI You Keep Offline**: a home AI that runs 100 % locally.<br/>
+Ayko Core drives an Ollama model (or Claude, if you give it a key) and calls tools through MCP
+servers. Home Assistant is one MCP server among others.
+
+![Node ≥ 22](https://img.shields.io/badge/node-%E2%89%A5%2022-417e38?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-2b4593?logo=typescript&logoColor=white)
+![Ollama](https://img.shields.io/badge/LLM-Ollama%20local-1f2937)
+[![Vibe Design](https://img.shields.io/badge/Vibe%20Design-1.9.0-0ea5e9)](https://github.com/AymericLeFeyer/vibe-design)
+
+</div>
 
 This repository holds **Ayko Core** (engine and backoffice) and **Ayko Display** (the interface
 of the tablets).

@@ -122,7 +122,7 @@ occurrence counts change between requests, so there is no stable key to page on.
 
 **No shadcn/ui and no TanStack Query in Display.** It is a kiosk with its own full-screen visual
 language and a single data stream; it would use neither. Spec section 3 recommends them for both
-apps; the backoffice keeps them.
+apps; the backoffice keeps TanStack Query but moved from shadcn/ui to Vibe Design (see Interface).
 
 **The Display server has no dependency** and proxies an allowlist of tablet routes. The admin API
 cannot be reached through it, and it uses about 66 MB of memory.
@@ -168,9 +168,19 @@ by the model: a view shows at once, even on a busy CPU, and a camera answer neve
 
 ## Interface
 
-**shadcn/ui**, as specified. Fonts are bundled through Fontsource, because a Google Fonts link
-would be an outbound call from a product that promises none.
+**Vibe Design instead of shadcn/ui** (December 2026). The spec asked for shadcn/ui; the backoffice
+now uses Vibe Design, the design system shared by the other home apps (frame, HUD panels, light,
+dark and system themes, French formats). Vibe has no form primitives, so
+`presentation/components/controls.tsx` adds them on native elements (select, dialog, switch,
+tabs with tab roles) in the Vibe look; Radix is gone. Fonts are still bundled through Fontsource
+(Inter, Space Grotesk, JetBrains Mono, shipped by Vibe), because a Google Fonts link would be an
+outbound call from a product that promises none.
 
-**Status lights in the sidebar** are the console's identity: they read live component health.
+**Status lights in the sidebar** are the console's identity: they read live component health
+(section « État » of the Vibe sidebar). The dashboard is a control centre: house scan on the left,
+« En bref » and « Indices » on the right.
+
+**Local, Claude and shortcut are told apart everywhere** (`components/provider.tsx`): one colour
+each, tokens in and out, and the cost (dollars with 4 decimals, « gratuit » for local and cache).
 
 **Model comparison runs sequentially.** Two models in parallel on a CPU would measure contention.
