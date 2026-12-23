@@ -18,6 +18,18 @@ describe('OllamaProvider timeouts', () => {
         response.end(JSON.stringify({ version: 'test' }));
         return;
       }
+      if (request.url === '/api/show') {
+        let asked = '';
+        request.on('data', (chunk: Buffer) => {
+          asked += chunk.toString();
+        });
+        request.on('end', () => {
+          const { model } = JSON.parse(asked) as { model: string };
+          const capabilities = model === 'plain' ? ['completion', 'tools'] : ['thinking'];
+          response.end(JSON.stringify({ capabilities }));
+        });
+        return;
+      }
       let body = '';
       request.on('data', (chunk: Buffer) => {
         body += chunk.toString();
@@ -70,8 +82,9 @@ describe('OllamaProvider timeouts', () => {
   it.each([
     [false, false],
     [true, true],
+    ['low', 'low'],
     [null, undefined],
-  ])('sends think %s only when the role sets it', async (think, expected) => {
+  ] as const)('sends think %s only when the role sets it', async (think, expected) => {
     const provider = new OllamaProvider({
       url,
       headers: {},
@@ -80,6 +93,17 @@ describe('OllamaProvider timeouts', () => {
     const chat = provider.chat({ model: 'slow', messages: [], params: { think } });
     for await (const _chunk of chat);
     expect(lastBody.think).toBe(expected);
+  });
+
+  it('never sends think to a model without reasoning', async () => {
+    const provider = new OllamaProvider({
+      url,
+      headers: {},
+      connectTimeoutMs: CONNECT_TIMEOUT_MS,
+    });
+    const chat = provider.chat({ model: 'plain', messages: [], params: { think: 'low' } });
+    for await (const _chunk of chat);
+    expect(lastBody.think).toBeUndefined();
   });
 
   it('still fails fast on a server that cannot be reached', async () => {

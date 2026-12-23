@@ -546,18 +546,36 @@ function Roles() {
                   />
                   <Field
                     label="Réflexion"
-                    hint="Coupée : bien plus rapide sur Qwen3 pour un ordre simple"
+                    hint="Coupée : bien plus rapide sur Qwen3. Minimale : gpt-oss, qui ne peut pas la couper. Ignorée par un modèle sans réflexion."
                   >
                     <Select
-                      value={role.params.think == null ? 'auto' : role.params.think ? 'on' : 'off'}
+                      value={
+                        role.params.think == null
+                          ? 'auto'
+                          : typeof role.params.think === 'string'
+                            ? role.params.think
+                            : role.params.think
+                              ? 'on'
+                              : 'off'
+                      }
                       onValueChange={(value) =>
-                        patchParams(index, { think: value === 'auto' ? null : value === 'on' })
+                        patchParams(index, {
+                          think:
+                            value === 'auto'
+                              ? null
+                              : value === 'on'
+                                ? true
+                                : value === 'off'
+                                  ? false
+                                  : (value as 'low' | 'medium' | 'high'),
+                        })
                       }
                       aria-label={`Réflexion ${ROLE_LABELS[role.role].title}`}
                       className="w-full"
                     >
                       <option value="auto">Selon le modèle</option>
                       <option value="off">Coupée</option>
+                      <option value="low">Minimale</option>
                       <option value="on">Activée</option>
                     </Select>
                   </Field>

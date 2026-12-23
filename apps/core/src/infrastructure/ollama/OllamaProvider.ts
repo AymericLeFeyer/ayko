@@ -203,8 +203,28 @@ export class OllamaProvider implements LlmProvider {
     });
   }
 
+  private capabilities = new Map<string, { at: number; list: string[] | null }>();
+
+  /**
+   * Ollama refuses `think` for a model without reasoning (Ministral), and an alias such as
+   * « maison » may point to another model from one minute to the next: kept 30 s only.
+   */
+  private async canThink(model: string, signal?: AbortSignal) {
+    const cached = this.capabilities.get(model);
+    if (!cached || Date.now() - cached.at > 30_000) {
+      const list = await this.show(model, signal)
+        .then((show) => show.capabilities ?? null)
+        .catch(() => null);
+      this.capabilities.set(model, { at: Date.now(), list });
+    }
+    const list = this.capabilities.get(model)?.list;
+    return list == null || list.includes('thinking');
+  }
+
   async *chat(request: LlmChatRequest, signal?: AbortSignal): AsyncGenerator<LlmChunk> {
     const { params } = request;
+    const think =
+      params?.think != null && (await this.canThink(request.model, signal)) ? params.think : null;
     const options = {
       ...(params?.temperature != null ? { temperature: params.temperature } : {}),
       ...(params?.numCtx != null ? { num_ctx: params.numCtx } : {}),
@@ -231,7 +251,7 @@ export class OllamaProvider implements LlmProvider {
             }
           : {}),
         ...(params?.keepAlive != null ? { keep_alive: toKeepAlive(params.keepAlive) } : {}),
-        ...(params?.think != null ? { think: params.think } : {}),
+        ...(think != null ? { think } : {}),
         options,
       }),
     });

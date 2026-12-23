@@ -97,11 +97,13 @@ const CONTROLLED_DOMAINS = new Set([
  * time and would make every prompt different; the model reads them with the context tool.
  */
 export function renderHomeStates(devices: HomeDevice[], maxChars: number): string | null {
-  const lines = ['État actuel des appareils pilotables :'];
+  const lines = [
+    "État actuel des appareils pilotables (fie-toi à cette liste, sans appeler d'outil) :",
+  ];
   let used = lines[0]!.length;
   for (const device of devices) {
     if (!device.state || !CONTROLLED_DOMAINS.has(device.domain)) continue;
-    const text = `- ${device.names[0]} : ${device.state}`;
+    const text = describe(device);
     if (used + text.length > maxChars) break;
     lines.push(text);
     used += text.length + 1;

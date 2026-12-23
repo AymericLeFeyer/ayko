@@ -62,7 +62,7 @@ describe('home context', () => {
       { names: ['CO2 bureau'], domain: 'sensor', state: '638', area: 'Bureau' },
     ];
     const text = renderHomeStates(devices, 1000);
-    expect(text).toContain('- Lampe salon : on');
+    expect(text).toContain('- Lampe salon (light) : on');
     expect(text).not.toContain('638');
   });
 });
