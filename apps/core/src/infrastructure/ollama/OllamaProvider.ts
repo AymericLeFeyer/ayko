@@ -235,10 +235,11 @@ export class OllamaProvider implements LlmProvider {
         options,
       }),
     });
+    const split = thinkTagSplitter();
     for await (const line of this.lines<OllamaChatLine>(response)) {
       if (line.error) throw new Error(line.error);
       if (line.message?.thinking) yield { type: 'thinking', text: line.message.thinking };
-      if (line.message?.content) yield { type: 'text', text: line.message.content };
+      if (line.message?.content) yield* split(line.message.content);
       for (const call of line.message?.tool_calls ?? []) {
         yield { type: 'tool_call', call: call.function };
       }
@@ -262,4 +263,40 @@ export class OllamaProvider implements LlmProvider {
     const { embeddings } = (await response.json()) as { embeddings: number[][] };
     return embeddings[0] ?? [];
   }
+}
+
+/**
+ * Some models (LFM2.5) write their reasoning inline as `<think>…</think>` instead of in
+ * `message.thinking`: route it to thinking so it never reaches the answer. Tags may be
+ * split across chunks, so a possible tag start is held back until the next chunk.
+ */
+export function thinkTagSplitter() {
+  let inside = false;
+  let pending = '';
+  return function* (chunk: string): Generator<LlmChunk> {
+    let rest = pending + chunk;
+    pending = '';
+    while (rest) {
+      const tag = inside ? '</think>' : '<think>';
+      const at = rest.indexOf(tag);
+      if (at === -1) {
+        let keep = 0;
+        for (let size = Math.min(tag.length - 1, rest.length); size > 0; size--) {
+          if (tag.startsWith(rest.slice(-size))) {
+            keep = size;
+            break;
+          }
+        }
+        const out = rest.slice(0, rest.length - keep);
+        pending = rest.slice(rest.length - keep);
+        if (out) yield { type: inside ? 'thinking' : 'text', text: out };
+        return;
+      }
+      const out = rest.slice(0, at);
+      if (out) yield { type: inside ? 'thinking' : 'text', text: out };
+      rest = rest.slice(at + tag.length);
+      if (inside) rest = rest.replace(/^\s+/, '');
+      inside = !inside;
+    }
+  };
 }

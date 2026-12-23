@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { OllamaProvider } from '../src/infrastructure/ollama/OllamaProvider.js';
+import { OllamaProvider, thinkTagSplitter } from '../src/infrastructure/ollama/OllamaProvider.js';
 
 const CONNECT_TIMEOUT_MS = 100;
 const MODEL_LOAD_MS = 400;
@@ -90,5 +90,27 @@ describe('OllamaProvider timeouts', () => {
     });
     const chat = provider.chat({ model: 'any', messages: [] });
     await expect(chat.next()).rejects.toThrow();
+  });
+});
+
+describe('thinkTagSplitter', () => {
+  it('moves inline <think> reasoning out of the answer, even split across chunks', () => {
+    const split = thinkTagSplitter();
+    const chunks = [
+      '<thi',
+      'nk>\nLe ruban est allumé.\n</th',
+      'ink>\nLes spots ',
+      'sont allumés.',
+    ].flatMap((chunk) => [...split(chunk)]);
+    const text = chunks
+      .filter((c) => c.type === 'text')
+      .map((c) => ('text' in c ? c.text : ''))
+      .join('');
+    const thinking = chunks
+      .filter((c) => c.type === 'thinking')
+      .map((c) => ('text' in c ? c.text : ''))
+      .join('');
+    expect(text).toBe('Les spots sont allumés.');
+    expect(thinking).toContain('Le ruban est allumé.');
   });
 });
